@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#040604" />
+  <meta name="description" content="GTVK — bảo tàng nhỏ về game, AI và các dự án của gtvkun." />
+  <title>GTVK Museum</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!--
+    GTVK Museum MVP
+    - Một phòng duy nhất.
+    - Di chuyển bằng WASD/phím mũi tên.
+    - Đến gần hiện vật và bấm E/Enter.
+    - Click trực tiếp vẫn mở được nội dung.
+  -->
+
+  <div class="site-shell">
+    <header class="site-header">
+      <a class="brand" href="#" aria-label="GTVK">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <strong>GTVK</strong>
+      </a>
+      <p class="tagline">Game, AI và vài thứ linh tinh của gtvkun.</p>
+      <nav class="quick-nav" aria-label="Mở nhanh">
+        <button type="button" data-open="ashes">Ashes</button>
+        <button type="button" data-open="eris">Eris</button>
+        <button type="button" data-open="notes">Notes</button>
+        <button type="button" data-open="about">About</button>
+      </nav>
+    </header>
+
+    <main class="main-layout">
+      <section class="intro-panel" aria-labelledby="introTitle">
+        <p class="eyebrow">Một phòng trưng bày nhỏ</p>
+        <h1 id="introTitle">Đi một vòng.<br>Xem vài thứ.<br><span>Đừng làm vỡ hiện vật.</span></h1>
+        <p class="intro-copy">
+          Điều khiển nhân vật để tham quan, hoặc click thẳng vào hiện vật.
+          Portfolio không nên biến thành bài kiểm tra sự kiên nhẫn, dù con người rất thích tự làm khó nhau.
+        </p>
+
+        <div class="controls-note">
+          <div><span>DI CHUYỂN</span><strong>WASD / phím mũi tên</strong></div>
+          <div><span>TƯƠNG TÁC</span><strong>E / Enter</strong></div>
+        </div>
+
+        <div class="current-work">
+          <span class="status-dot" aria-hidden="true"></span>
+          <div><small>Đang làm</small><strong>Ashes of a Dying World</strong></div>
+        </div>
+      </section>
+
+      <section class="museum-wrap" aria-label="Bảo tàng tương tác">
+        <div class="museum-frame">
+          <div class="museum-toolbar">
+            <span>GTVK / ROOM 01</span>
+            <span id="roomStatus">Đến gần một hiện vật</span>
+          </div>
+
+          <!-- Thay assets/museum-map.svg bằng map thật sau. Giữ tỉ lệ 16:9. -->
+          <div class="museum-scene" id="museumScene">
+            <img class="museum-map" src="assets/museum-map.svg" alt="Phòng trưng bày pixel" draggable="false" />
+
+            <!-- Vị trí exhibit dùng phần trăm để dễ chỉnh theo map mới. -->
+            <button class="exhibit exhibit-about" type="button" data-exhibit="about" style="--left:13%;--top:21%" aria-label="Mở phần giới thiệu">
+              <span class="exhibit-hitbox"></span><span class="exhibit-label">ABOUT</span>
+            </button>
+            <button class="exhibit exhibit-eris" type="button" data-exhibit="eris" style="--left:76%;--top:23%" aria-label="Mở Eris">
+              <span class="exhibit-hitbox"></span><span class="exhibit-label">ERIS</span>
+            </button>
+            <button class="exhibit exhibit-ashes" type="button" data-exhibit="ashes" style="--left:24%;--top:69%" aria-label="Mở Ashes">
+              <span class="exhibit-hitbox"></span><span class="exhibit-label">ASHES</span>
+            </button>
+            <button class="exhibit exhibit-notes" type="button" data-exhibit="notes" style="--left:70%;--top:70%" aria-label="Mở ghi chép">
+              <span class="exhibit-hitbox"></span><span class="exhibit-label">NOTES</span>
+            </button>
+            <button class="exhibit exhibit-play" type="button" data-exhibit="play" style="--left:49%;--top:34%" aria-label="Mở mini game">
+              <span class="exhibit-hitbox"></span><span class="exhibit-label">PLAY</span>
+            </button>
+
+            <!-- Thay assets/character-placeholder.svg bằng sprite thật sau. -->
+            <div class="player" id="player" style="--player-x:49%;--player-y:69%" aria-label="Nhân vật người chơi">
+              <img src="assets/character-placeholder.svg" alt="" draggable="false" />
+              <span class="player-shadow" aria-hidden="true"></span>
+            </div>
+
+            <div class="interaction-prompt" id="interactionPrompt" hidden>
+              <kbd>E</kbd><span id="promptText">Xem hiện vật</span>
+            </div>
+          </div>
+
+          <div class="mobile-controls" aria-label="Điều khiển cảm ứng">
+            <div class="dpad">
+              <button type="button" data-move="up" aria-label="Đi lên">▲</button>
+              <button type="button" data-move="left" aria-label="Đi trái">◀</button>
+              <button type="button" data-move="down" aria-label="Đi xuống">▼</button>
+              <button type="button" data-move="right" aria-label="Đi phải">▶</button>
+            </div>
+            <button class="interact-button" type="button" id="mobileInteract">E</button>
+          </div>
+        </div>
+
+        <p class="museum-caption">
+          Map và nhân vật hiện là asset tạm. Luồng tương tác đã chạy; phần mỹ thuật sẽ được con người cứu sau.
+        </p>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span>GTVK · gtvkun · 2026</span>
+      <span>Build MVP. Gần như chắc chắn còn lỗi.</span>
+    </footer>
+  </div>
+
+  <!-- Panel nội dung trượt từ phải vào. -->
+  <aside class="content-panel" id="contentPanel" aria-hidden="true">
+    <button class="panel-backdrop" id="panelBackdrop" aria-label="Đóng panel"></button>
+    <article class="panel-card" role="dialog" aria-modal="true" aria-labelledby="panelTitle">
+      <header class="panel-header">
+        <div><p class="eyebrow" id="panelType">PROJECT</p><h2 id="panelTitle">Tiêu đề</h2></div>
+        <button class="panel-close" id="panelClose" type="button" aria-label="Đóng">×</button>
+      </header>
+      <div class="panel-visual" id="panelVisual" aria-hidden="true"></div>
+      <div class="panel-body">
+        <p class="panel-description" id="panelDescription"></p>
+        <dl class="panel-meta" id="panelMeta"></dl>
+        <div class="panel-extra" id="panelExtra"></div>
+        <div class="panel-actions" id="panelActions"></div>
+      </div>
+    </article>
+  </aside>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="script.js"></script>
+</body>
+</html>
