@@ -36,18 +36,27 @@ http://localhost:8080
 gtvk-u01/
 ├── index.html
 ├── styles.css
-├── script.js
+├── script.js                    # bootstrap: DOM + terminal + ghép runtime/renderers
 ├── src/
-│   └── game-core.js
+│   ├── game-core.js             # pure state, movement, interaction actions
+│   ├── runtime/
+│   │   ├── assets.js
+│   │   ├── game-runtime.js
+│   │   ├── input.js
+│   │   ├── shared-render.js
+│   │   └── view.js
+│   └── worlds/
+│       ├── ashes-renderer.js
+│       ├── eris-renderer.js
+│       └── museum-renderer.js
 ├── tests/
-│   └── game-core.test.js
+│   ├── game-core.test.js
+│   └── runtime-architecture.test.js
 └── assets/
     └── ashes/
-        ├── field-01.png
-        ├── hyou-walk-4dir.png
-        ├── hyou-slash.png
-        └── slime-sheet.png
 ```
+
+`WORLD_DEFS` now describes interactions with declarative `action` objects. Mutable state for each world lives under `state.worlds[worldId]`, so adding a new world no longer requires a special-case clone or pickup branch in the core.
 
 ## Test
 

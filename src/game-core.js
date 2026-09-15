@@ -70,8 +70,11 @@ export const WORLD_DEFS = {
         x: 356,
         y: 238,
         radius: 36,
-        targetWorld: 'ashes',
-        targetSpawn: { x: 336, y: 1320, facing: 'down' },
+        action: {
+          type: 'enter-world',
+          targetWorld: 'ashes',
+          targetSpawn: { x: 336, y: 1320, facing: 'down' },
+        },
       },
       {
         id: 'eris-door',
@@ -79,8 +82,11 @@ export const WORLD_DEFS = {
         x: 482,
         y: 238,
         radius: 36,
-        targetWorld: 'eris',
-        targetSpawn: { x: 92, y: 278, facing: 'right' },
+        action: {
+          type: 'enter-world',
+          targetWorld: 'eris',
+          targetSpawn: { x: 92, y: 278, facing: 'right' },
+        },
       },
     ],
     props: [
@@ -90,8 +96,10 @@ export const WORLD_DEFS = {
         x: 178,
         y: 234,
         radius: 34,
-        eventType: 'notice',
-        message: 'Update board: Ashes mini slice and Eris child world are being assembled.',
+        action: {
+          type: 'notice',
+          message: 'Update board: Ashes mini slice and Eris child world are being assembled.',
+        },
       },
     ],
   },
@@ -111,19 +119,25 @@ export const WORLD_DEFS = {
         x: 256,
         y: 1368,
         radius: 72,
-        targetWorld: 'museum',
-        targetSpawn: { x: 356, y: 284, facing: 'down' },
+        action: {
+          type: 'enter-world',
+          targetWorld: 'museum',
+          targetSpawn: { x: 356, y: 284, facing: 'down' },
+        },
       },
     ],
-    items: [
-      {
-        id: 'frost-shard',
-        label: 'Frost shard',
-        x: 840,
-        y: 1168,
-        radius: 56,
-      },
-    ],
+    initialState: {
+      interactables: [
+        {
+          id: 'frost-shard',
+          label: 'Frost shard',
+          x: 840,
+          y: 1168,
+          radius: 56,
+          action: { type: 'pickup' },
+        },
+      ],
+    },
     props: [
       {
         id: 'ashes-update-table',
@@ -131,8 +145,10 @@ export const WORLD_DEFS = {
         x: 1320,
         y: 904,
         radius: 64,
-        eventType: 'notice',
-        message: 'Ashes field slice: real map scale, shader pass, trees and grass. Combat is intentionally off.',
+        action: {
+          type: 'notice',
+          message: 'Ashes field slice: real map scale, shader pass, trees and grass. Combat is intentionally off.',
+        },
       },
     ],
   },
@@ -150,8 +166,11 @@ export const WORLD_DEFS = {
         x: 78,
         y: 292,
         radius: 38,
-        targetWorld: 'museum',
-        targetSpawn: { x: 482, y: 284, facing: 'down' },
+        action: {
+          type: 'enter-world',
+          targetWorld: 'museum',
+          targetSpawn: { x: 482, y: 284, facing: 'down' },
+        },
       },
     ],
     props: [
@@ -161,8 +180,11 @@ export const WORLD_DEFS = {
         x: 320,
         y: 236,
         radius: 40,
-        eventType: 'eris-terminal',
-        message: 'Eris con is awake in this temporary world. API hook can replace this response later.',
+        action: {
+          type: 'emit',
+          eventType: 'eris-terminal',
+          message: 'Eris con is awake in this temporary world. API hook can replace this response later.',
+        },
       },
       {
         id: 'memory-node',
@@ -170,8 +192,10 @@ export const WORLD_DEFS = {
         x: 320,
         y: 112,
         radius: 34,
-        eventType: 'notice',
-        message: 'Memory node: this will become the place where Eris explains what she keeps and why.',
+        action: {
+          type: 'notice',
+          message: 'Memory node: this will become the place where Eris explains what she keeps and why.',
+        },
       },
       {
         id: 'observer-node',
@@ -179,8 +203,10 @@ export const WORLD_DEFS = {
         x: 198,
         y: 210,
         radius: 34,
-        eventType: 'notice',
-        message: 'Observer node: read-only context, watching without silently changing the workspace.',
+        action: {
+          type: 'notice',
+          message: 'Observer node: read-only context, watching without silently changing the workspace.',
+        },
       },
       {
         id: 'tools-node',
@@ -188,8 +214,10 @@ export const WORLD_DEFS = {
         x: 442,
         y: 210,
         radius: 34,
-        eventType: 'notice',
-        message: 'Tools node: future API actions live behind explicit user interaction.',
+        action: {
+          type: 'notice',
+          message: 'Tools node: future API actions live behind explicit user interaction.',
+        },
       },
     ],
   },
@@ -197,16 +225,19 @@ export const WORLD_DEFS = {
 
 export function createInitialState(worldId = 'museum') {
   const world = WORLD_DEFS[worldId] ?? WORLD_DEFS.museum;
+  const worlds = Object.fromEntries(
+    Object.entries(WORLD_DEFS).map(([id, definition]) => [
+      id,
+      cloneData(definition.initialState ?? {}),
+    ]),
+  );
+
   return {
     worldId: world.id,
     player: { ...world.spawn },
     inventory: [],
     message: '',
-    worlds: {
-      ashes: {
-        items: [...(WORLD_DEFS.ashes.items ?? [])],
-      },
-    },
+    worlds,
     elapsed: 0,
   };
 }
@@ -224,7 +255,7 @@ export function movePlayer(state, input, dt) {
   next.player.x += vector.x * distance;
   next.player.y += vector.y * distance;
 
-  // 8-hướng facing theo cách Ashes dùng
+  // 8-hướng facing theo cách Ashes dùng.
   const dx = vector.x;
   const dy = vector.y;
   if (dx < 0 && dy < 0) next.player.facing = 'up_left';
@@ -244,9 +275,10 @@ export function movePlayer(state, input, dt) {
 
 export function nearestInteractable(state) {
   const world = currentWorld(state);
+  const worldState = state.worlds[world.id] ?? {};
   const candidates = [
     ...(world.exits ?? []),
-    ...(state.worldId === 'ashes' ? state.worlds.ashes.items : []),
+    ...(worldState.interactables ?? []),
     ...(world.props ?? []),
   ];
 
@@ -265,33 +297,72 @@ export function nearestInteractable(state) {
 export function applyInteraction(state) {
   const target = nearestInteractable(state);
   if (!target) {
+    const next = cloneState(state);
+    next.message = 'Move closer to an object.';
+    return { state: next, events: [{ type: 'empty' }] };
+  }
+
+  const action = target.action ?? { type: 'notice', message: target.label };
+  const handler = INTERACTION_HANDLERS[action.type] ?? INTERACTION_HANDLERS.notice;
+  return handler(state, target, action);
+}
+
+const INTERACTION_HANDLERS = {
+  'enter-world': (state, target, action) => {
+    const targetWorld = WORLD_DEFS[action.targetWorld];
+    if (!targetWorld) {
+      return interactionNotice(state, target, {
+        message: `Unknown world: ${action.targetWorld ?? 'undefined'}.`,
+      });
+    }
+
+    const next = cloneState(state);
+    next.worldId = targetWorld.id;
+    next.player = { ...(action.targetSpawn ?? targetWorld.spawn) };
+    next.message = `Entered ${targetWorld.label}.`;
     return {
-      state: { ...cloneState(state), message: 'Move closer to an object.' },
-      events: [{ type: 'empty' }],
+      state: next,
+      events: [{ type: 'world-change', targetWorld: targetWorld.id, id: target.id }],
     };
-  }
+  },
 
-  if (target.targetWorld) {
+  pickup: (state, target, action) => {
     const next = cloneState(state);
-    next.worldId = target.targetWorld;
-    next.player = { ...target.targetSpawn };
-    next.message = `Entered ${currentWorld(next).label}.`;
-    return { state: next, events: [{ type: 'world-change', targetWorld: target.targetWorld }] };
-  }
+    const worldState = next.worlds[next.worldId] ?? (next.worlds[next.worldId] = {});
+    const interactables = worldState.interactables ?? [];
+    worldState.interactables = interactables.filter((item) => item.id !== target.id);
 
-  if (state.worldId === 'ashes' && target.id === 'frost-shard') {
+    const inventoryItem = action.inventoryItem ?? target.label;
+    next.inventory = [...next.inventory, inventoryItem];
+    next.message = action.message ?? `Picked up ${target.label}.`;
+    return {
+      state: next,
+      events: [{ type: 'pickup', item: inventoryItem, id: target.id }],
+    };
+  },
+
+  emit: (state, target, action) => {
     const next = cloneState(state);
-    next.inventory = [...next.inventory, target.label];
-    next.worlds.ashes.items = next.worlds.ashes.items.filter((item) => item.id !== target.id);
-    next.message = `Picked up ${target.label}.`;
-    return { state: next, events: [{ type: 'pickup', item: target.label }] };
-  }
+    next.message = action.message ?? target.label;
+    return {
+      state: next,
+      events: [{
+        type: action.eventType ?? 'notice',
+        message: next.message,
+        id: target.id,
+      }],
+    };
+  },
 
+  notice: interactionNotice,
+};
+
+function interactionNotice(state, target, action) {
   const next = cloneState(state);
-  next.message = target.message ?? target.label;
+  next.message = action.message ?? target.label;
   return {
     state: next,
-    events: [{ type: target.eventType ?? 'notice', message: next.message, id: target.id }],
+    events: [{ type: 'notice', message: next.message, id: target.id }],
   };
 }
 
@@ -318,16 +389,14 @@ function inputVector(input) {
 }
 
 function cloneState(state) {
-  return {
-    ...state,
-    player: { ...state.player },
-    inventory: [...state.inventory],
-    worlds: {
-      ashes: {
-        items: [...state.worlds.ashes.items],
-      },
-    },
-  };
+  return cloneData(state);
+}
+
+function cloneData(value) {
+  if (typeof structuredClone === 'function') {
+    return structuredClone(value);
+  }
+  return JSON.parse(JSON.stringify(value));
 }
 
 function clamp(value, min, max) {

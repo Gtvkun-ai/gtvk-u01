@@ -45,7 +45,7 @@ test('Ashes item pickup records inventory and removes the item', () => {
   const result = applyInteraction(state);
 
   assert.deepEqual(result.state.inventory, ['Frost shard']);
-  assert.equal(result.state.worlds.ashes.items.length, 0);
+  assert.equal(result.state.worlds.ashes.interactables.length, 0);
   assert.equal(result.events[0].type, 'pickup');
 });
 
@@ -83,3 +83,54 @@ test('Eris terminal interaction keeps the user inside the Eris world', () => {
   assert.match(result.events[0].message, /Eris con/i);
 });
 
+
+
+test('initial state creates an independent state bucket for every world', () => {
+  const state = createInitialState();
+
+  assert.deepEqual(Object.keys(state.worlds).sort(), Object.keys(WORLD_DEFS).sort());
+  assert.ok(Array.isArray(state.worlds.ashes.interactables));
+  assert.notEqual(state.worlds.ashes.interactables, WORLD_DEFS.ashes.initialState.interactables);
+});
+
+test('state cloning preserves arbitrary nested state for worlds other than Ashes', () => {
+  const state = createInitialState('eris');
+  state.worlds.eris.memory = { visited: ['memory-node'] };
+
+  const moved = movePlayer(state, { right: true }, 0.1);
+  moved.worlds.eris.memory.visited.push('tools-node');
+
+  assert.deepEqual(state.worlds.eris.memory.visited, ['memory-node']);
+  assert.deepEqual(moved.worlds.eris.memory.visited, ['memory-node', 'tools-node']);
+});
+
+test('generic pickup action works for a dynamic interactable in any world', () => {
+  const state = createInitialState('eris');
+  state.player.x = 520;
+  state.player.y = 100;
+  state.worlds.eris.interactables = [
+    {
+      id: 'test-token',
+      label: 'Test token',
+      x: 520,
+      y: 100,
+      radius: 24,
+      action: { type: 'pickup' },
+    },
+  ];
+
+  assert.equal(nearestInteractable(state)?.id, 'test-token');
+
+  const result = applyInteraction(state);
+
+  assert.deepEqual(result.state.inventory, ['Test token']);
+  assert.deepEqual(result.state.worlds.eris.interactables, []);
+  assert.equal(result.events[0].type, 'pickup');
+});
+
+test('world definitions expose declarative actions instead of core-specific ids', () => {
+  assert.equal(WORLD_DEFS.museum.exits[0].action.type, 'enter-world');
+  assert.equal(WORLD_DEFS.ashes.initialState.interactables[0].action.type, 'pickup');
+  assert.equal(WORLD_DEFS.eris.props[0].action.type, 'emit');
+  assert.equal(WORLD_DEFS.eris.props[0].action.eventType, 'eris-terminal');
+});
