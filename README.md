@@ -1,79 +1,62 @@
-# GTVK Museum MVP
+# GTVK Museum Prototype
 
-Một trang chủ dạng bảo tàng pixel nhỏ, dùng HTML/CSS/JavaScript thuần.
+A small canvas-based portfolio game: a quiet white museum with temporary doors into project worlds.
 
-## Chạy thử
+Current slice:
 
-Mở trực tiếp `index.html`, hoặc chạy local server:
+- White Museum with a Hyou visitor sprite.
+- Ashes mini field using assets copied from `ashes-of-a-dying-world`.
+- Eris child world with interactive nodes and a mock terminal.
+- Touch D-pad and interact button for mobile.
+
+## Run
+
+Use a local server because the app loads ES modules:
 
 ```bash
-python3 -m http.server 8080
+python -m http.server 8080
 ```
 
-Sau đó mở `http://localhost:8080`.
-
-## Điều khiển
-
-- `WASD` hoặc phím mũi tên: di chuyển
-- `E` hoặc `Enter`: tương tác
-- Click trực tiếp vào hiện vật: mở nội dung
-- `Escape`: đóng panel
-- Mobile có D-pad và nút `E`
-
-## Cấu trúc
+Open:
 
 ```text
-gtvk-museum-mvp/
+http://localhost:8080
+```
+
+## Controls
+
+- `WASD` or arrow keys: move
+- `E` or `Enter`: interact
+- `Escape`: close the Eris terminal
+- Mobile: D-pad and `E`
+
+## Structure
+
+```text
+gtvk-u01/
 ├── index.html
 ├── styles.css
 ├── script.js
-├── README.md
-├── run.sh
-├── run.bat
+├── src/
+│   └── game-core.js
+├── tests/
+│   └── game-core.test.js
 └── assets/
-    ├── museum-map.svg
-    ├── character-placeholder.svg
-    └── favicon.svg
+    └── ashes/
+        ├── field-01.png
+        ├── hyou-walk-4dir.png
+        ├── hyou-slash.png
+        └── slime-sheet.png
 ```
 
-## Chỉnh map
+## Test
 
-Thay file `assets/museum-map.svg`. Giữ tỉ lệ `16:9`.
-
-Sau đó chỉnh vị trí exhibit trong `index.html`:
-
-```html
-style="--left:24%;--top:69%"
+```bash
+npm.cmd test
 ```
 
-Và chỉnh vị trí tương tác tương ứng trong `script.js`:
+On PowerShell, `npm test` may be blocked by script execution policy. Use `npm.cmd test`.
 
-```js
-const EXHIBIT_POSITIONS = {
-  ashes: { x: 24, y: 69, radius: 17 }
-};
-```
+## Notes
 
-## Thay nhân vật
-
-Thay `assets/character-placeholder.svg` bằng asset thật, hoặc sửa `.player img` trong `styles.css` để dùng sprite sheet.
-
-## Chỉnh giới hạn di chuyển
-
-Trong `script.js`:
-
-```js
-const PLAYER_CONFIG = {
-  speed: 22,
-  minX: 8,
-  maxX: 92,
-  minY: 35,
-  maxY: 84
-};
-```
-
-## Sửa nội dung
-
-Chỉnh object `EXHIBIT_DATA` trong `script.js`.
-
-Các link `#` hiện là placeholder. Thay bằng GitHub, CV, devlog và gameplay thật.
+The Ashes and Eris worlds are web-native mini slices. The Godot projects stay separate; this repo only copies selected demo assets and implements lightweight browser interactions.

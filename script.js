@@ -1,211 +1,437 @@
-/*
-  GTVK Museum MVP
-  Các phần bạn sẽ sửa nhiều nhất:
-  - EXHIBIT_DATA: nội dung
-  - EXHIBIT_POSITIONS: vị trí tương tác
-  - PLAYER_CONFIG: tốc độ và giới hạn di chuyển
-*/
-(() => {
-  'use strict';
+import {
+  applyInteraction,
+  createInitialState,
+  currentWorld,
+  erisReply,
+  movePlayer,
+  nearestInteractable,
+  WORLD_DEFS,
+} from './src/game-core.js';
 
-  const player = document.querySelector('#player');
-  const roomStatus = document.querySelector('#roomStatus');
-  const prompt = document.querySelector('#interactionPrompt');
-  const promptText = document.querySelector('#promptText');
-  const panel = document.querySelector('#contentPanel');
-  const panelBackdrop = document.querySelector('#panelBackdrop');
-  const panelClose = document.querySelector('#panelClose');
-  const panelType = document.querySelector('#panelType');
-  const panelTitle = document.querySelector('#panelTitle');
-  const panelVisual = document.querySelector('#panelVisual');
-  const panelDescription = document.querySelector('#panelDescription');
-  const panelMeta = document.querySelector('#panelMeta');
-  const panelExtra = document.querySelector('#panelExtra');
-  const panelActions = document.querySelector('#panelActions');
-  const toast = document.querySelector('#toast');
+const canvas = document.querySelector('#gameCanvas');
+const ctx = canvas.getContext('2d');
+ctx.imageSmoothingEnabled = false;
 
-  const EXHIBIT_DATA = {
-    ashes: {
-      type: 'GAME PROJECT',
-      title: 'Ashes of a Dying World',
-      description: 'Một game hành động đang phát triển, tập trung vào không khí, nhịp chiến đấu và cảm giác đi qua một thế giới đã tới đoạn cuối.',
-      theme: 'ashes',
-      meta: [['Vai trò','Solo developer'],['Trạng thái','Prototype'],['Đang làm','Gameplay loop, combat, world']],
-      extra: '<h3>Ghi chú hiện tại</h3><p>Phần hình ảnh trong MVP chỉ là minh họa. Sau này thay bằng screenshot, gameplay clip hoặc concept art thật của Ashes.</p>',
-      actions: [['Devlog','#',true],['Gameplay','#',false]]
-    },
-    eris: {
-      type: 'AI EXPERIMENT',
-      title: 'Eris',
-      description: 'Một trợ lý AI cá nhân để thử nghiệm trí nhớ, công cụ hỗ trợ công việc và cách một hệ thống có thể hữu ích mà không giả vờ biết mọi thứ.',
-      theme: 'eris',
-      meta: [['Loại','Personal AI'],['Trạng thái','Đang thử nghiệm'],['Mục tiêu','Memory, tools, workflow']],
-      extra: '<h3>Eris hiện đang thử</h3><ul><li>Ghi nhớ ngữ cảnh có kiểm soát.</li><li>Kết nối công cụ phục vụ công việc cá nhân.</li><li>Biết lúc nào nên nói “tôi không chắc”. Một tính năng hiếm.</li></ul>',
-      actions: [['Project notes','#',true],['Architecture','#',false]]
-    },
-    notes: {
-      type: 'FIELD NOTES',
-      title: 'Ghi chép',
-      description: 'Devlog, thử nghiệm và những thứ tôi đã đổi ý sau khi tự tin hơi quá sớm.',
-      theme: 'notes',
-      meta: [['Loại','Devlog / Review / Experiment'],['Nhịp đăng','Khi có điều đáng viết']],
-      extra: '<div class="note-list"><div class="note-item"><time>04.08.2026</time><span>Sửa nhịp combat của Ashes</span></div><div class="note-item"><time>21.07.2026</time><span>Eris nên nhớ bao nhiêu?</span></div><div class="note-item"><time>02.07.2026</time><span>Một shader đẹp nhưng vô dụng</span></div></div>',
-      actions: [['Xem tất cả','#',true]]
-    },
-    about: {
-      type: 'ABOUT',
-      title: 'gtvkun',
-      description: 'Sinh viên phát triển phần mềm, quan tâm đến game, AI và những hệ thống tương tác đủ thú vị để tự làm lấy.',
-      theme: 'about',
-      meta: [['Thương hiệu','GTVK'],['Đang làm','Ashes, Eris'],['Quan tâm','Game systems, AI, web'],['Tên cũ','hkgaming, đã lưu kho']],
-      extra: '<h3>Hiện tại</h3><p>Tôi đang ưu tiên hoàn thiện gameplay cốt lõi của Ashes và xây Eris như một dự án nghiên cứu cá nhân.</p>',
-      actions: [['Email','mailto:hello@example.com',true],['GitHub','#',false],['CV','#',false]]
-    },
-    play: {
-      type: 'MINI GAME',
-      title: 'Reaction Test',
-      description: 'Bấm khi vùng chơi chuyển xanh. Đây là nghiên cứu khoa học theo nghĩa là cuối cùng có một con số.',
-      theme: 'play',
-      meta: [['Mục đích','Giải trí rất ngắn'],['Giá trị học thuật','Đáng ngờ']],
-      extra: '<div class="mini-game"><button class="reaction-button" id="reactionButton" type="button">Bấm để bắt đầu</button><strong id="reactionBest">Kỷ lục: chưa có</strong></div>',
-      actions: []
+const worldName = document.querySelector('#worldName');
+const worldHint = document.querySelector('#worldHint');
+const promptText = document.querySelector('#promptText');
+const inventoryText = document.querySelector('#inventoryText');
+const messageText = document.querySelector('#messageText');
+const terminal = document.querySelector('#erisTerminal');
+const terminalLog = document.querySelector('#terminalLog');
+const terminalInput = document.querySelector('#terminalInput');
+const closeTerminal = document.querySelector('#closeTerminal');
+const mobileInteract = document.querySelector('#mobileInteract');
+
+const assets = await loadAssets({
+  hyou: 'assets/ashes/hyou-walk.png',
+  hyouDiag: 'assets/ashes/hyou-walk-diagonal.png',
+  field: 'assets/ashes/field-01.png',
+});
+
+document.body.classList.add('game-ready');
+
+let state = createInitialState();
+let lastTime = performance.now();
+let frameTimer = 0;
+let animationFrame = 0;
+const keys = new Set();
+
+function loadAssets(sources) {
+  const entries = Object.entries(sources);
+  return Promise.all(
+    entries.map(([key, src]) =>
+      new Promise((resolve, reject) => {
+        const image = new Image();
+        image.onload = () => resolve([key, image]);
+        image.onerror = () => reject(new Error(`Failed to load ${src}`));
+        image.src = src;
+      }),
+    ),
+  ).then((loaded) => Object.fromEntries(loaded));
+}
+
+function inputState() {
+  return {
+    left: keys.has('ArrowLeft') || keys.has('a'),
+    right: keys.has('ArrowRight') || keys.has('d'),
+    up: keys.has('ArrowUp') || keys.has('w'),
+    down: keys.has('ArrowDown') || keys.has('s'),
+    upLeft: (keys.has('ArrowUp') || keys.has('w')) && (keys.has('ArrowLeft') || keys.has('a')),
+    upRight: (keys.has('ArrowUp') || keys.has('w')) && (keys.has('ArrowRight') || keys.has('d')),
+    downLeft: (keys.has('ArrowDown') || keys.has('s')) && (keys.has('ArrowLeft') || keys.has('a')),
+    downRight: (keys.has('ArrowDown') || keys.has('s')) && (keys.has('ArrowRight') || keys.has('d')),
+  };
+}
+
+function tick(now) {
+  const dt = Math.min((now - lastTime) / 1000, 0.05);
+  lastTime = now;
+
+  const moving = Object.values(inputState()).some(Boolean);
+  if (!terminal.hidden) {
+    draw(moving);
+    requestAnimationFrame(tick);
+    return;
+  }
+
+  if (moving) {
+    state = movePlayer(state, inputState(), dt);
+    frameTimer += dt;
+    if (frameTimer > 0.22) {
+      frameTimer = 0;
+      animationFrame = (animationFrame + 1) % 6;
+    }
+  } else {
+    animationFrame = 0;
+  }
+
+  draw(moving);
+  requestAnimationFrame(tick);
+}
+
+function draw(moving) {
+  const world = currentWorld(state);
+  const view = viewport(world);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.save();
+  ctx.translate(view.x, view.y);
+  ctx.scale(view.scale, view.scale);
+
+  if (world.id === 'museum') drawMuseum(world);
+  if (world.id === 'ashes') drawAshes(world);
+  if (world.id === 'eris') drawEris(world);
+
+  drawInteractables(world);
+  drawPlayer(moving);
+  ctx.restore();
+  drawLetterbox(view);
+  updateHud();
+}
+
+function viewport(world) {
+  const scale = Math.min(canvas.width / world.width, canvas.height / world.height);
+  return {
+    scale,
+    x: (canvas.width - world.width * scale) / 2,
+    y: (canvas.height - world.height * scale) / 2,
+  };
+}
+
+function drawLetterbox(view) {
+  ctx.save();
+  ctx.fillStyle = '#f3f1ec';
+  if (view.x > 0) {
+    ctx.fillRect(0, 0, view.x, canvas.height);
+    ctx.fillRect(canvas.width - view.x, 0, view.x, canvas.height);
+  }
+  if (view.y > 0) {
+    ctx.fillRect(0, 0, canvas.width, view.y);
+    ctx.fillRect(0, canvas.height - view.y, canvas.width, view.y);
+  }
+  ctx.restore();
+}
+
+function drawMuseum(world) {
+  ctx.fillStyle = '#f8f7f3';
+  ctx.fillRect(0, 0, world.width, world.height);
+
+  ctx.fillStyle = '#ebe7dd';
+  ctx.fillRect(34, 42, world.width - 68, world.height - 84);
+  ctx.strokeStyle = '#d3cec2';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(34, 42, world.width - 68, world.height - 84);
+
+  ctx.fillStyle = 'rgba(30, 28, 24, 0.055)';
+  for (let y = 276; y < world.height - 40; y += 14) {
+    ctx.fillRect(42, y, world.width - 84, 1);
+  }
+
+  ctx.fillStyle = '#e1ddd2';
+  ctx.fillRect(128, 207, 102, 14);
+  ctx.fillRect(154, 182, 50, 25);
+  drawLabel('UPDATE', 179, 174, '#44433e');
+}
+
+function drawAshes(world) {
+  ctx.fillStyle = '#4f8b35';
+  ctx.fillRect(0, 0, world.width, world.height);
+  ctx.drawImage(assets.field, 0, 0, world.width, world.height);
+
+  const t = state.elapsed;
+  for (const slime of world.slimes ?? []) {
+    const x = slime.x + Math.sin(t * 1.8 + slime.phase) * slime.patrolRadius;
+    const y = slime.y + Math.cos(t * 1.5 + slime.phase) * 4;
+    drawSlime(x, y);
+  }
+
+  for (const item of state.worlds.ashes.items) {
+    drawDiamond(item.x, item.y - 10, 7, '#bfeaff', '#436c8c');
+  }
+
+  ctx.fillStyle = '#6c4a2f';
+  ctx.fillRect(306, 202, 54, 32);
+  ctx.fillStyle = '#d8c69f';
+  ctx.fillRect(311, 207, 44, 20);
+  drawLabel('UPDATE', 333, 197, '#f8f2dc');
+}
+
+function drawEris(world) {
+  ctx.fillStyle = '#101716';
+  ctx.fillRect(0, 0, world.width, world.height);
+
+  ctx.strokeStyle = 'rgba(82, 215, 208, 0.14)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < world.width; x += 32) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, world.height);
+    ctx.stroke();
+  }
+  for (let y = 0; y < world.height; y += 32) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(world.width, y);
+    ctx.stroke();
+  }
+
+  const nodes = WORLD_DEFS.eris.props.filter((prop) => prop.id !== 'eris-terminal');
+  ctx.strokeStyle = 'rgba(82, 215, 208, 0.45)';
+  ctx.lineWidth = 2;
+  for (const node of nodes) {
+    ctx.beginPath();
+    ctx.moveTo(320, 236);
+    ctx.lineTo(node.x, node.y);
+    ctx.stroke();
+  }
+
+  ctx.fillStyle = '#0b1110';
+  ctx.strokeStyle = '#52d7d0';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(266, 216, 108, 42);
+  ctx.fillText('>_', 306, 242);
+}
+
+function drawInteractables(world) {
+  const near = nearestInteractable(state);
+  for (const exit of world.exits ?? []) {
+    const active = near?.id === exit.id;
+    ctx.fillStyle = world.id === 'museum' ? '#fefefe' : 'rgba(255,255,255,0.9)';
+    ctx.strokeStyle = active ? '#111412' : '#bdb7aa';
+    ctx.lineWidth = active ? 3 : 2;
+    ctx.fillRect(exit.x - 21, exit.y - 40, 42, 54);
+    ctx.strokeRect(exit.x - 21, exit.y - 40, 42, 54);
+    drawLabel(exit.label, exit.x, exit.y - 52, active ? '#111412' : '#79746a');
+  }
+
+  for (const prop of world.props ?? []) {
+    const active = near?.id === prop.id;
+    if (world.id === 'eris') {
+      drawNode(prop.x, prop.y, prop.label, active);
+    } else if (!prop.id.includes('table')) {
+      drawLabel(prop.label, prop.x, prop.y - 28, active ? '#111412' : '#79746a');
+    }
+  }
+}
+
+function drawPlayer(moving) {
+  const { sheet, row, flipX } = resolveDirectionSprite(state.player.facing);
+  const height = state.worldId === 'ashes' ? 38 : 42;
+  const width = height * 0.55;
+  const destY = state.player.y - height + 8 + (moving ? Math.sin(state.elapsed * 22) * 1 : 0);
+
+  // Diagonal animations are stored reversed in the sprite sheet
+  const isDiag = state.player.facing.includes('_');
+  const frameOrder = isDiag && !flipX ? [3, 2, 1, 0] : [0, 1, 2, 3];
+  const srcFrame = frameOrder[animationFrame % 4];
+  const sourceX = srcFrame * 16;
+  const sourceY = row * 32;
+
+  ctx.save();
+  if (state.worldId === 'museum') {
+    ctx.filter = 'grayscale(1) brightness(1.55) contrast(0.84)';
+    ctx.globalAlpha = 0.86;
+  }
+
+  if (flipX) {
+    ctx.translate(state.player.x, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(sheet, sourceX, sourceY, 16, 32, -width / 2, destY, width, height);
+  } else {
+    ctx.drawImage(sheet, sourceX, sourceY, 16, 32, state.player.x - width / 2, destY, width, height);
+  }
+  ctx.restore();
+
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+  ctx.beginPath();
+  ctx.ellipse(state.player.x, state.player.y + 5, height * 0.22, height * 0.08, 0, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+// Trả về { sheet, row, flipX } theo đúng sprite layout từ Ashes:
+// walk.png:          row0=down, row1=left, row2=right(reversed), row3=up
+// walk-diagonal.png: row0=down_left, row1=up_left, row2=up_right(reversed), row3=down_right(reversed)
+// Các hướng *right dùng row *left với flipX=true để tiết kiệm sprite
+function resolveDirectionSprite(facing) {
+  switch (facing) {
+    case 'down':       return { sheet: assets.hyou,     row: 0, flipX: false };
+    case 'left':       return { sheet: assets.hyou,     row: 1, flipX: false };
+    case 'right':      return { sheet: assets.hyou,     row: 1, flipX: true  };
+    case 'up':         return { sheet: assets.hyou,     row: 3, flipX: false };
+    case 'down_left':  return { sheet: assets.hyouDiag, row: 0, flipX: false };
+    case 'up_left':    return { sheet: assets.hyouDiag, row: 1, flipX: false };
+    case 'up_right':   return { sheet: assets.hyouDiag, row: 1, flipX: true  };
+    case 'down_right': return { sheet: assets.hyouDiag, row: 0, flipX: true  };
+    default:           return { sheet: assets.hyou,     row: 0, flipX: false };
+  }
+}
+
+function drawSlime(x, y) {
+  ctx.fillStyle = 'rgba(0,0,0,0.18)';
+  ctx.beginPath();
+  ctx.ellipse(x, y + 10, 18, 5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#5bdd58';
+  ctx.strokeStyle = '#24752d';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(x, y, 17, 13, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#eaffdf';
+  ctx.beginPath();
+  ctx.arc(x + 4, y - 5, 4, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+function drawNode(x, y, label, active) {
+  ctx.fillStyle = active ? 'rgba(82, 215, 208, 0.2)' : 'rgba(82, 215, 208, 0.08)';
+  ctx.strokeStyle = active ? '#e9fffc' : '#52d7d0';
+  ctx.lineWidth = active ? 3 : 2;
+  ctx.beginPath();
+  ctx.arc(x, y, 22, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  drawLabel(label, x, y - 32, active ? '#e9fffc' : '#8de7e2');
+}
+
+function drawDiamond(x, y, radius, fill, stroke) {
+  ctx.fillStyle = fill;
+  ctx.strokeStyle = stroke;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(x, y - radius);
+  ctx.lineTo(x + radius, y);
+  ctx.lineTo(x, y + radius);
+  ctx.lineTo(x - radius, y);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+}
+
+function drawLabel(text, x, y, color) {
+  ctx.save();
+  ctx.font = '700 10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = color;
+  ctx.fillText(text, x, y);
+  ctx.restore();
+}
+
+function updateHud() {
+  const world = currentWorld(state);
+  const near = nearestInteractable(state);
+  worldName.textContent = world.label;
+  worldHint.textContent =
+    world.id === 'museum' ? 'A quiet room. Doors are the thumbnails.' : 'This world owns its own rules.';
+  promptText.textContent = near ? `${near.label} - press E` : 'Move near something.';
+  inventoryText.textContent = state.inventory.length ? state.inventory.join(', ') : 'Empty';
+  messageText.textContent = state.message || 'WASD / Arrow keys to move. E / Enter to interact.';
+}
+
+function interact() {
+  const result = applyInteraction(state);
+  state = result.state;
+  const event = result.events[0];
+  if (event.type === 'eris-terminal') {
+    terminal.hidden = false;
+    terminalInput.focus();
+  }
+  updateHud();
+}
+
+function terminalSay(speaker, text) {
+  const p = document.createElement('p');
+  const strong = document.createElement('strong');
+  strong.textContent = `${speaker}: `;
+  p.append(strong, document.createTextNode(text));
+  terminalLog.append(p);
+  terminalLog.scrollTop = terminalLog.scrollHeight;
+}
+
+terminal.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const value = terminalInput.value.trim();
+  if (!value) return;
+  terminalSay('You', value);
+  terminalSay('Eris con', erisReply(value));
+  terminalInput.value = '';
+});
+
+closeTerminal.addEventListener('click', () => {
+  terminal.hidden = true;
+});
+
+window.addEventListener('keydown', (event) => {
+  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+  const movingKeys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'w', 'a', 's', 'd'];
+  if (movingKeys.includes(key)) {
+    event.preventDefault();
+    keys.add(key);
+  }
+  if ((key === 'e' || key === 'Enter') && !event.repeat && terminal.hidden) {
+    event.preventDefault();
+    interact();
+  }
+  if (key === 'Escape' && !terminal.hidden) {
+    terminal.hidden = true;
+  }
+});
+
+window.addEventListener('keyup', (event) => {
+  const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+  keys.delete(key);
+});
+
+window.addEventListener('blur', () => keys.clear());
+mobileInteract.addEventListener('click', interact);
+
+document.querySelectorAll('[data-move]').forEach((button) => {
+  const moveKey = {
+    up: 'ArrowUp',
+    down: 'ArrowDown',
+    left: 'ArrowLeft',
+    right: 'ArrowRight',
+  }[button.dataset.move];
+
+  const start = (event) => {
+    event.preventDefault();
+    keys.add(moveKey);
+    button.setPointerCapture?.(event.pointerId);
+  };
+  const stop = (event) => {
+    keys.delete(moveKey);
+    if (button.hasPointerCapture?.(event.pointerId)) {
+      button.releasePointerCapture(event.pointerId);
     }
   };
 
-  // Tọa độ tâm theo phần trăm. Chỉnh cùng vị trí exhibit trong index.html.
-  const EXHIBIT_POSITIONS = {
-    about: {x:13,y:21,radius:15,label:'Chân dung gtvkun'},
-    eris: {x:76,y:23,radius:15,label:'Màn hình Eris'},
-    ashes: {x:24,y:69,radius:17,label:'Khu trưng bày Ashes'},
-    notes: {x:70,y:70,radius:17,label:'Bàn ghi chép'},
-    play: {x:49,y:34,radius:14,label:'Máy arcade'}
-  };
+  button.addEventListener('pointerdown', start);
+  button.addEventListener('pointerup', stop);
+  button.addEventListener('pointercancel', stop);
+  button.addEventListener('pointerleave', stop);
+});
 
-  const PLAYER_CONFIG = { speed:22, minX:8, maxX:92, minY:35, maxY:84 };
-  const state = {x:49,y:69,facing:'right',moving:false,near:null};
-  const keys = new Set();
-  let lastTime = performance.now();
-  let toastTimer = null;
-
-  function showToast(message){
-    toast.textContent = message;
-    toast.classList.add('is-visible');
-    clearTimeout(toastTimer);
-    toastTimer = setTimeout(()=>toast.classList.remove('is-visible'),2300);
-  }
-
-  function renderMeta(items){
-    panelMeta.innerHTML = items.map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
-  }
-
-  function renderActions(actions){
-    panelActions.innerHTML = actions.map(([label,href,primary])=>`<a class="${primary?'primary-action':''}" href="${href}" data-placeholder-link>${label}</a>`).join('');
-    panelActions.querySelectorAll('[data-placeholder-link]').forEach(link=>{
-      if(link.getAttribute('href')==='#') link.addEventListener('click',e=>{e.preventDefault();showToast('Đây là link mẫu. Thay URL thật trong script.js.');});
-    });
-  }
-
-  function openExhibit(id){
-    const data = EXHIBIT_DATA[id]; if(!data) return;
-    panelType.textContent=data.type;
-    panelTitle.textContent=data.title;
-    panelDescription.textContent=data.description;
-    panelVisual.dataset.theme=data.theme;
-    panelExtra.innerHTML=data.extra;
-    renderMeta(data.meta); renderActions(data.actions);
-    panel.classList.add('is-open'); panel.setAttribute('aria-hidden','false');
-    document.body.style.overflow='hidden';
-    if(id==='play') setupReactionGame();
-    requestAnimationFrame(()=>panelClose.focus());
-  }
-
-  function closePanel(){
-    panel.classList.remove('is-open'); panel.setAttribute('aria-hidden','true'); document.body.style.overflow='';
-  }
-
-  panelClose.addEventListener('click',closePanel);
-  panelBackdrop.addEventListener('click',closePanel);
-  document.querySelectorAll('[data-open]').forEach(b=>b.addEventListener('click',()=>openExhibit(b.dataset.open)));
-  document.querySelectorAll('[data-exhibit]').forEach(b=>b.addEventListener('click',()=>openExhibit(b.dataset.exhibit)));
-
-  function clamp(v,min,max){return Math.min(max,Math.max(min,v));}
-  function movementVector(){
-    let x=0,y=0;
-    if(keys.has('ArrowLeft')||keys.has('a')||keys.has('A')) x--;
-    if(keys.has('ArrowRight')||keys.has('d')||keys.has('D')) x++;
-    if(keys.has('ArrowUp')||keys.has('w')||keys.has('W')) y--;
-    if(keys.has('ArrowDown')||keys.has('s')||keys.has('S')) y++;
-    if(x&&y){x*=Math.SQRT1_2;y*=Math.SQRT1_2;} return {x,y};
-  }
-  function distance(ax,ay,bx,by){return Math.hypot(ax-bx,ay-by);}
-  function updatePlayer(){
-    player.style.setProperty('--player-x',`${state.x}%`);
-    player.style.setProperty('--player-y',`${state.y}%`);
-    player.classList.toggle('is-moving',state.moving);
-    player.classList.toggle('facing-left',state.facing==='left');
-  }
-  function updateNear(){
-    let nearest=null,nearestDistance=Infinity;
-    for(const [id,e] of Object.entries(EXHIBIT_POSITIONS)){
-      const d=distance(state.x,state.y,e.x,e.y);
-      if(d<e.radius&&d<nearestDistance){nearest=id;nearestDistance=d;}
-    }
-    if(nearest===state.near) return;
-    state.near=nearest;
-    document.querySelectorAll('[data-exhibit]').forEach(b=>b.classList.toggle('is-near',b.dataset.exhibit===nearest));
-    if(nearest){
-      roomStatus.textContent=EXHIBIT_POSITIONS[nearest].label;
-      promptText.textContent=`Xem ${EXHIBIT_DATA[nearest].title}`;
-      prompt.hidden=false;
-    }else{roomStatus.textContent='Đến gần một hiện vật';prompt.hidden=true;}
-  }
-  function interact(){state.near?openExhibit(state.near):showToast('Chưa đủ gần. Nhân vật này không có tương tác tầm xa.');}
-
-  function tick(now){
-    const dt=Math.min((now-lastTime)/1000,.05); lastTime=now;
-    const m=movementVector(); state.moving=!!(m.x||m.y);
-    if(state.moving&&!panel.classList.contains('is-open')){
-      state.x=clamp(state.x+m.x*PLAYER_CONFIG.speed*dt,PLAYER_CONFIG.minX,PLAYER_CONFIG.maxX);
-      state.y=clamp(state.y+m.y*PLAYER_CONFIG.speed*dt,PLAYER_CONFIG.minY,PLAYER_CONFIG.maxY);
-      if(m.x<0) state.facing='left'; if(m.x>0) state.facing='right';
-    }
-    updatePlayer(); updateNear(); requestAnimationFrame(tick);
-  }
-
-  window.addEventListener('keydown',e=>{
-    const move=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','w','W','a','A','s','S','d','D'];
-    if(move.includes(e.key)){e.preventDefault();keys.add(e.key);}
-    if((e.key==='e'||e.key==='E'||e.key==='Enter')&&!e.repeat&&!panel.classList.contains('is-open')){e.preventDefault();interact();}
-    if(e.key==='Escape'&&panel.classList.contains('is-open')) closePanel();
-  });
-  window.addEventListener('keyup',e=>keys.delete(e.key));
-  window.addEventListener('blur',()=>keys.clear());
-
-  document.querySelectorAll('[data-move]').forEach(button=>{
-    const map={up:'ArrowUp',down:'ArrowDown',left:'ArrowLeft',right:'ArrowRight'}; const key=map[button.dataset.move];
-    const start=e=>{e.preventDefault();keys.add(key);button.setPointerCapture?.(e.pointerId);};
-    const stop=e=>{keys.delete(key);if(button.hasPointerCapture?.(e.pointerId))button.releasePointerCapture(e.pointerId);};
-    button.addEventListener('pointerdown',start);button.addEventListener('pointerup',stop);button.addEventListener('pointercancel',stop);button.addEventListener('pointerleave',stop);
-  });
-  document.querySelector('#mobileInteract').addEventListener('click',interact);
-
-  function setupReactionGame(){
-    const btn=document.querySelector('#reactionButton'); const bestText=document.querySelector('#reactionBest'); if(!btn||btn.dataset.ready) return;
-    btn.dataset.ready='1'; let mode='idle',timer=null,readyAt=0,best=Number(localStorage.getItem('gtvk-museum-best-reaction'))||0;
-    const renderBest=()=>bestText.textContent=best?`Kỷ lục: ${best} ms`:'Kỷ lục: chưa có';
-    const reset=msg=>{clearTimeout(timer);mode='idle';btn.className='reaction-button';btn.textContent=msg||'Bấm để bắt đầu';};
-    btn.addEventListener('click',()=>{
-      if(mode==='idle'||mode==='result'){
-        mode='waiting';btn.className='reaction-button waiting';btn.textContent='Chờ xanh. Đừng hấp tấp.';
-        timer=setTimeout(()=>{mode='ready';readyAt=performance.now();btn.className='reaction-button ready';btn.textContent='BẤM';},1200+Math.random()*2500);return;
-      }
-      if(mode==='waiting'){reset('Sớm quá. Bấm để thử lại.');return;}
-      if(mode==='ready'){
-        const result=Math.round(performance.now()-readyAt);mode='result';btn.className='reaction-button result';btn.textContent=`${result} ms · bấm để chơi lại`;
-        if(!best||result<best){best=result;localStorage.setItem('gtvk-museum-best-reaction',String(best));renderBest();showToast('Kỷ lục mới. Vẫn chưa đổi được tín chỉ.');}
-      }
-    }); renderBest();
-  }
-
-  updatePlayer(); updateNear(); requestAnimationFrame(tick);
-})();
+requestAnimationFrame(tick);
