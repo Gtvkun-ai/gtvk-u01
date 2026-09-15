@@ -1,5 +1,6 @@
 import {
   applyInteraction,
+  ASHES_FIELD,
   createInitialState,
   currentWorld,
   erisReply,
@@ -27,11 +28,21 @@ const assets = await loadAssets({
   hyou: 'assets/ashes/hyou-walk.png',
   hyouDiag: 'assets/ashes/hyou-walk-diagonal.png',
   field: 'assets/ashes/field-01.png',
+  grassFieldDetail: 'assets/ashes/environment/field-grass-field-detail.png',
+  grassEdgeDetail: 'assets/ashes/environment/field-grass-edge-detail.png',
+  treeTrunk: 'assets/ashes/environment/tree-trunk.png',
+  treeCanopy: 'assets/ashes/environment/tree-canopy.png',
+  appleTreeTrunk: 'assets/ashes/environment/apple-tree-trunk.png',
+  appleTreeCanopy: 'assets/ashes/environment/apple-tree-canopy.png',
+  floraSmall: 'assets/ashes/environment/flora-wind-small.png',
+  grassPatch: 'assets/ashes/environment/grass-patch-wind.png',
+  floraShadow: 'assets/ashes/environment/flora-contact-shadow.png',
 });
 
 document.body.classList.add('game-ready');
 
-let state = createInitialState();
+const initialWorld = new URLSearchParams(window.location.search).get('world');
+let state = createInitialState(initialWorld === 'ashes' ? 'ashes' : undefined);
 let lastTime = performance.now();
 let frameTimer = 0;
 let animationFrame = 0;
@@ -83,6 +94,7 @@ function tick(now) {
       animationFrame = (animationFrame + 1) % 6;
     }
   } else {
+    state = { ...state, elapsed: state.elapsed + Math.max(0, dt) };
     animationFrame = 0;
   }
 
@@ -92,29 +104,45 @@ function tick(now) {
 
 function draw(moving) {
   const world = currentWorld(state);
-  const view = viewport(world);
+  const view = viewport(world, state);
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.save();
   ctx.translate(view.x, view.y);
   ctx.scale(view.scale, view.scale);
 
   if (world.id === 'museum') drawMuseum(world);
-  if (world.id === 'ashes') drawAshes(world);
+  if (world.id === 'ashes') drawAshes(world, moving);
   if (world.id === 'eris') drawEris(world);
 
-  drawInteractables(world);
-  drawPlayer(moving);
+  if (world.id !== 'ashes') {
+    drawInteractables(world);
+    drawPlayer(moving);
+  }
   ctx.restore();
   drawLetterbox(view);
   updateHud();
 }
 
-function viewport(world) {
-  const scale = Math.min(canvas.width / world.width, canvas.height / world.height);
+function viewport(world, gameState) {
+  const scale = world.camera === 'follow'
+    ? (world.viewScale ?? 1)
+    : Math.min(canvas.width / world.width, canvas.height / world.height);
+  if (world.camera !== 'follow') {
+    return {
+      scale,
+      x: (canvas.width - world.width * scale) / 2,
+      y: (canvas.height - world.height * scale) / 2,
+    };
+  }
+
+  const scaledWidth = world.width * scale;
+  const scaledHeight = world.height * scale;
+  const focusX = gameState.player.x * scale;
+  const focusY = gameState.player.y * scale;
   return {
     scale,
-    x: (canvas.width - world.width * scale) / 2,
-    y: (canvas.height - world.height * scale) / 2,
+    x: clamp(canvas.width / 2 - focusX, canvas.width - scaledWidth, 0),
+    y: clamp(canvas.height / 2 - focusY, canvas.height - scaledHeight, 0),
   };
 }
 
@@ -153,27 +181,197 @@ function drawMuseum(world) {
   drawLabel('UPDATE', 179, 174, '#44433e');
 }
 
-function drawAshes(world) {
+function drawAshes(world, moving) {
   ctx.fillStyle = '#4f8b35';
   ctx.fillRect(0, 0, world.width, world.height);
-  ctx.drawImage(assets.field, 0, 0, world.width, world.height);
+  ctx.drawImage(assets.field, 0, 0, ASHES_FIELD.width, ASHES_FIELD.height);
+  drawAshesGroundLayers();
+  drawAshesCloudShadow(world);
 
-  const t = state.elapsed;
-  for (const slime of world.slimes ?? []) {
-    const x = slime.x + Math.sin(t * 1.8 + slime.phase) * slime.patrolRadius;
-    const y = slime.y + Math.cos(t * 1.5 + slime.phase) * 4;
-    drawSlime(x, y);
+  const props = ASHES_FIELD.props
+    .slice()
+    .sort((a, b) => (a.y - b.y) || a.id.localeCompare(b.id));
+  const splitY = state.player.y + 8;
+
+  for (const prop of props) {
+    if (prop.y <= splitY) drawAshesProp(prop);
   }
 
   for (const item of state.worlds.ashes.items) {
     drawDiamond(item.x, item.y - 10, 7, '#bfeaff', '#436c8c');
   }
 
-  ctx.fillStyle = '#6c4a2f';
-  ctx.fillRect(306, 202, 54, 32);
-  ctx.fillStyle = '#d8c69f';
-  ctx.fillRect(311, 207, 44, 20);
-  drawLabel('UPDATE', 333, 197, '#f8f2dc');
+  drawAshesInteractables(world);
+  drawPlayer(moving);
+
+  for (const prop of props) {
+    if (prop.y > splitY) drawAshesProp(prop);
+  }
+
+  drawAshesColorGrade(world);
+}
+
+function drawAshesGroundLayers() {
+  for (const layer of ASHES_FIELD.layers) {
+    if (!layer.asset || layer.asset === 'field') continue;
+    const image = assets[layer.asset];
+    if (!image) continue;
+
+    ctx.save();
+    ctx.globalAlpha = layer.alpha ?? 1;
+    if (layer.effect === 'grass-detail') {
+      ctx.globalCompositeOperation = 'soft-light';
+      ctx.filter = `saturate(1.18) contrast(1.04) brightness(${1 + Math.sin(state.elapsed * 0.85) * 0.015})`;
+    }
+    ctx.drawImage(image, 0, 0, ASHES_FIELD.width, ASHES_FIELD.height);
+    ctx.restore();
+  }
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.globalAlpha = 0.16;
+  const shade = ctx.createLinearGradient(0, 0, ASHES_FIELD.width, ASHES_FIELD.height);
+  shade.addColorStop(0, '#324326');
+  shade.addColorStop(0.42, 'rgba(75, 86, 50, 0)');
+  shade.addColorStop(1, '#1f2e22');
+  ctx.fillStyle = shade;
+  ctx.fillRect(0, 0, ASHES_FIELD.width, ASHES_FIELD.height);
+  ctx.restore();
+}
+
+function drawAshesCloudShadow(world) {
+  const t = state.elapsed * 16;
+  ctx.save();
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.globalAlpha = 0.13;
+  ctx.fillStyle = '#50624b';
+  for (let i = -2; i < 7; i += 1) {
+    const x = ((i * 420 + t) % (world.width + 520)) - 260;
+    const y = 120 + i * 230;
+    ctx.beginPath();
+    ctx.ellipse(x, y, 260, 48, -0.22, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+}
+
+function drawAshesProp(prop) {
+  if (prop.kind === 'tree') {
+    drawLayeredTree(prop, assets.treeTrunk, assets.treeCanopy, 144, 176);
+  } else if (prop.kind === 'appleTree') {
+    drawLayeredTree(prop, assets.appleTreeTrunk, assets.appleTreeCanopy, 176, 200);
+  } else if (prop.kind === 'grass') {
+    drawGrass(prop);
+  } else if (prop.kind === 'grassPatch') {
+    drawGrassPatch(prop);
+  }
+}
+
+function drawLayeredTree(prop, trunk, canopy, width, height) {
+  const sway = Math.sin(state.elapsed * 1.45 + prop.phase) * 1.35;
+
+  ctx.save();
+  ctx.globalAlpha = 0.2;
+  ctx.fillStyle = '#0f1c12';
+  ctx.beginPath();
+  ctx.ellipse(prop.x + 10, prop.y + 50, width * 0.28, 14, -0.18, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.drawImage(trunk, prop.x - width / 2, prop.y - 13 - height / 2, width, height);
+
+  ctx.save();
+  ctx.filter = 'saturate(1.08) contrast(1.03)';
+  ctx.drawImage(canopy, prop.x - width / 2 + sway, prop.y - 13 - height / 2, width, height);
+  ctx.restore();
+}
+
+function drawGrass(prop) {
+  const frame = Math.floor((state.elapsed * 2.4 + prop.phase) % 4);
+  const order = [0, 1, 2, 1];
+  const sx = order[frame] * 16;
+  const sy = 51;
+  const sway = Math.sin(state.elapsed * 2.8 + prop.phase) * 1.2;
+
+  drawFloraShadow(prop.x, prop.y + 31, 18, 5);
+  ctx.drawImage(assets.floraSmall, sx, sy, 16, 17, prop.x - 10 + sway, prop.y + 4, 20, 21);
+}
+
+function drawGrassPatch(prop) {
+  const frame = Math.floor((state.elapsed * 1.8 + prop.phase) % 4);
+  const order = [0, 1, 2, 1];
+  const sx = order[frame] * 52;
+  const sway = Math.sin(state.elapsed * 1.9 + prop.phase) * 1.0;
+
+  drawFloraShadow(prop.x, prop.y + 26, 42, 7);
+  ctx.drawImage(assets.grassPatch, sx, 0, 52, 34, prop.x - 26 + sway, prop.y - 4, 52, 34);
+}
+
+function drawFloraShadow(x, y, rx, ry) {
+  ctx.save();
+  ctx.globalAlpha = 0.16;
+  ctx.fillStyle = '#15210f';
+  ctx.beginPath();
+  ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawAshesInteractables(world) {
+  const near = nearestInteractable(state);
+  for (const exit of world.exits ?? []) {
+    const active = near?.id === exit.id;
+    ctx.save();
+    ctx.globalAlpha = active ? 0.95 : 0.68;
+    ctx.strokeStyle = active ? '#f8f2dc' : '#d8c69f';
+    ctx.fillStyle = active ? 'rgba(248, 242, 220, 0.18)' : 'rgba(40, 34, 22, 0.18)';
+    ctx.lineWidth = active ? 4 : 2;
+    ctx.beginPath();
+    ctx.roundRect(exit.x - 34, exit.y - 74, 68, 76, 6);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+    drawLabel(exit.label, exit.x, exit.y - 86, active ? '#fff8df' : '#e5d5a7');
+  }
+
+  for (const prop of world.props ?? []) {
+    const active = near?.id === prop.id;
+    ctx.fillStyle = active ? '#e5d5a7' : '#6c4a2f';
+    ctx.fillRect(prop.x - 32, prop.y - 24, 64, 32);
+    ctx.fillStyle = '#d8c69f';
+    ctx.fillRect(prop.x - 25, prop.y - 18, 50, 20);
+    drawLabel(prop.label, prop.x, prop.y - 36, active ? '#fff8df' : '#f8f2dc');
+  }
+}
+
+function drawAshesColorGrade(world) {
+  ctx.save();
+  ctx.globalCompositeOperation = 'overlay';
+  ctx.globalAlpha = 0.11;
+  const warm = ctx.createLinearGradient(0, 0, world.width, world.height);
+  warm.addColorStop(0, '#ffd58d');
+  warm.addColorStop(0.55, 'rgba(255,255,255,0)');
+  warm.addColorStop(1, '#5c89ad');
+  ctx.fillStyle = warm;
+  ctx.fillRect(0, 0, world.width, world.height);
+  ctx.restore();
+
+  ctx.save();
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.globalAlpha = 0.12;
+  const vignette = ctx.createRadialGradient(
+    state.player.x,
+    state.player.y,
+    150,
+    state.player.x,
+    state.player.y,
+    760,
+  );
+  vignette.addColorStop(0, 'rgba(255,255,255,0)');
+  vignette.addColorStop(1, '#1a2419');
+  ctx.fillStyle = vignette;
+  ctx.fillRect(0, 0, world.width, world.height);
+  ctx.restore();
 }
 
 function drawEris(world) {
@@ -286,25 +484,6 @@ function resolveDirectionSprite(facing) {
   }
 }
 
-function drawSlime(x, y) {
-  ctx.fillStyle = 'rgba(0,0,0,0.18)';
-  ctx.beginPath();
-  ctx.ellipse(x, y + 10, 18, 5, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = '#5bdd58';
-  ctx.strokeStyle = '#24752d';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.ellipse(x, y, 17, 13, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-  ctx.fillStyle = '#eaffdf';
-  ctx.beginPath();
-  ctx.arc(x + 4, y - 5, 4, 0, Math.PI * 2);
-  ctx.fill();
-}
-
 function drawNode(x, y, label, active) {
   ctx.fillStyle = active ? 'rgba(82, 215, 208, 0.2)' : 'rgba(82, 215, 208, 0.08)';
   ctx.strokeStyle = active ? '#e9fffc' : '#52d7d0';
@@ -340,12 +519,20 @@ function drawLabel(text, x, y, color) {
   ctx.restore();
 }
 
+function clamp(value, min, max) {
+  return Math.min(max, Math.max(min, value));
+}
+
 function updateHud() {
   const world = currentWorld(state);
   const near = nearestInteractable(state);
   worldName.textContent = world.label;
   worldHint.textContent =
-    world.id === 'museum' ? 'A quiet room. Doors are the thumbnails.' : 'This world owns its own rules.';
+    world.id === 'museum'
+      ? 'A quiet room. Doors are the thumbnails.'
+      : world.id === 'ashes'
+        ? 'Field 01 at game scale. Shader pass, trees, grass, no combat.'
+        : 'This world owns its own rules.';
   promptText.textContent = near ? `${near.label} - press E` : 'Move near something.';
   inventoryText.textContent = state.inventory.length ? state.inventory.join(', ') : 'Empty';
   messageText.textContent = state.message || 'WASD / Arrow keys to move. E / Enter to interact.';

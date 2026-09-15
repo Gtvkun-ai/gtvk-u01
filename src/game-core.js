@@ -1,4 +1,59 @@
 const PLAYER_SPEED = 148;
+const ASHES_FIELD_SOURCE_WIDTH = 456;
+const ASHES_FIELD_SOURCE_HEIGHT = 474;
+const ASHES_FIELD_SCALE = 4;
+
+const treePoints = [
+  [14, 30], [143, -1], [306, -1], [475, -1], [646, -1], [818, -1], [989, -1], [1170, -20],
+  [1341, -20], [1493, -21], [1644, -20], [1816, -20], [104, 40], [269, 40], [431, 40],
+  [605, 40], [778, 42], [948, 40], [1121, -26], [1259, 30], [1410, 31], [1583, 34],
+  [1734, 35], [33, 1839], [204, 1839], [422, 1839], [732, 1841], [903, 1841], [1121, 1841],
+  [1327, 1838], [1565, 1883], [1783, 1883], [70, 1890], [307, 1891], [542, 1891],
+  [785, 1890], [1022, 1891], [1241, 1839], [1480, 1882], [1717, 1883],
+];
+
+const appleTreePoints = [
+  [1023, 403], [481, 591], [1566, 147], [506, 741], [1060, 1475], [1186, 1555],
+  [1633, 1145], [1572, 1671], [1333, 575], [1517, 1642], [923, 1595], [433, 1188],
+  [423, 712], [234, 256], [1026, 978], [1409, 798], [564, 698],
+];
+
+const grassPoints = [
+  [439, 992], [645, 1628], [255, 1008], [252, 1225], [189, 1041], [1762, 513],
+  [1710, 54], [1551, 1530], [1494, 1320], [681, 1723], [139, 1600], [345, 1614],
+  [529, 1639], [1572, 1148], [1552, 1270], [1266, 1363], [1384, 1245], [1227, 1496],
+  [1271, 1535], [1439, 1511], [1674, 1266], [583, 1572], [1369, 577], [1254, 517],
+  [1425, 566], [1622, 700], [207, 860], [1166, 216], [823, 49], [1465, 664],
+  [116, 1244], [1117, 394], [1669, 1526], [161, 680], [396, 873], [51, 580],
+  [208, 717], [211, 708],
+];
+
+const grassPatchPoints = [
+  [689, 817], [387, 419], [1292, 203], [1515, 123], [1495, 294], [1228, 339],
+  [631, 533], [644, 72], [486, 670], [486, 1068], [486, 1289], [899, 1151],
+  [957, 1352], [1261, 1208], [1493, 1107], [1024, 1130], [842, 1461], [968, 1518],
+  [420, 492], [359, 359], [546, 351], [693, 142], [135, 397], [182, 1297],
+];
+
+export const ASHES_FIELD = {
+  sourceWidth: ASHES_FIELD_SOURCE_WIDTH,
+  sourceHeight: ASHES_FIELD_SOURCE_HEIGHT,
+  assetScale: ASHES_FIELD_SCALE,
+  width: ASHES_FIELD_SOURCE_WIDTH * ASHES_FIELD_SCALE,
+  height: ASHES_FIELD_SOURCE_HEIGHT * ASHES_FIELD_SCALE,
+  layers: [
+    { id: 'base', asset: 'field', effect: 'albedo' },
+    { id: 'grass-field-detail', asset: 'grassFieldDetail', effect: 'grass-detail', alpha: 0.6 },
+    { id: 'grass-edge-detail', asset: 'grassEdgeDetail', effect: 'grass-detail', alpha: 0.72 },
+    { id: 'cloud-shadow', effect: 'cloud-shadow', alpha: 0.18 },
+  ],
+  props: [
+    ...treePoints.map(([x, y], index) => ({ id: `tree-${index + 1}`, kind: 'tree', x, y, phase: index * 0.37 })),
+    ...appleTreePoints.map(([x, y], index) => ({ id: `apple-tree-${index + 1}`, kind: 'appleTree', x, y, phase: 1.7 + index * 0.43 })),
+    ...grassPoints.map(([x, y], index) => ({ id: `grass-${index + 1}`, kind: 'grass', x, y, phase: index * 0.53 })),
+    ...grassPatchPoints.map(([x, y], index) => ({ id: `grass-patch-${index + 1}`, kind: 'grassPatch', x, y, phase: index * 0.41 })),
+  ],
+};
 
 export const WORLD_DEFS = {
   museum: {
@@ -16,7 +71,7 @@ export const WORLD_DEFS = {
         y: 238,
         radius: 36,
         targetWorld: 'ashes',
-        targetSpawn: { x: 84, y: 330, facing: 'down' },
+        targetSpawn: { x: 336, y: 1320, facing: 'down' },
       },
       {
         id: 'eris-door',
@@ -42,18 +97,20 @@ export const WORLD_DEFS = {
   },
   ashes: {
     id: 'ashes',
-    label: 'Ashes Mini Field',
-    width: 456,
-    height: 474,
-    bounds: { left: 28, top: 54, right: 428, bottom: 430 },
-    spawn: { x: 84, y: 330, facing: 'down' },
+    label: 'Ashes Field 01',
+    width: ASHES_FIELD.width,
+    height: ASHES_FIELD.height,
+    camera: 'follow',
+    viewScale: 0.8,
+    bounds: { left: 112, top: 216, right: 1712, bottom: 1720 },
+    spawn: { x: 336, y: 1320, facing: 'down' },
     exits: [
       {
         id: 'museum-return',
         label: 'RETURN',
-        x: 64,
-        y: 342,
-        radius: 38,
+        x: 256,
+        y: 1368,
+        radius: 72,
         targetWorld: 'museum',
         targetSpawn: { x: 356, y: 284, facing: 'down' },
       },
@@ -62,25 +119,21 @@ export const WORLD_DEFS = {
       {
         id: 'frost-shard',
         label: 'Frost shard',
-        x: 210,
-        y: 292,
-        radius: 24,
+        x: 840,
+        y: 1168,
+        radius: 56,
       },
     ],
     props: [
       {
         id: 'ashes-update-table',
-        label: 'Update table',
-        x: 330,
-        y: 226,
-        radius: 34,
+        label: 'Field marker',
+        x: 1320,
+        y: 904,
+        radius: 64,
         eventType: 'notice',
-        message: 'Ashes update: slime pass, item pickup, and museum return door are live in the web slice.',
+        message: 'Ashes field slice: real map scale, shader pass, trees and grass. Combat is intentionally off.',
       },
-    ],
-    slimes: [
-      { id: 'slime-a', x: 292, y: 308, patrolRadius: 22, phase: 0 },
-      { id: 'slime-b', x: 368, y: 264, patrolRadius: 16, phase: 1.7 },
     ],
   },
   eris: {
