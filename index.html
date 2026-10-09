@@ -3,48 +3,52 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#f3f1ec" />
-  <meta name="description" content="GTVK Museum - a quiet white museum with small worlds behind its doors." />
-  <title>GTVK Museum</title>
+  <meta name="theme-color" content="#fafaf9" />
+  <meta name="description" content="GTVK Memory World — khám phá những tác phẩm phía sau các cánh cửa ký ức." />
+  <title>GTVK — Memory World</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body>
+<body data-world="museum">
   <main class="game-shell">
-    <header class="topbar">
-      <a class="brand" href="#" aria-label="GTVK Museum">
-        <span class="brand-mark" aria-hidden="true"></span>
-        <strong>GTVK Museum</strong>
-      </a>
-      <div class="world-readout">
-        <span id="worldName">White Museum</span>
-        <small id="worldHint">Walk to a door or object.</small>
-      </div>
-    </header>
-
-    <section class="game-frame" aria-label="Interactive museum prototype">
+    <section class="game-frame" aria-label="Memory World, thế giới tương tác của GTVK">
       <canvas id="gameCanvas" width="960" height="540">
         Trinh duyet cua ban khong ho tro canvas.
       </canvas>
 
+      <div class="site-mark" aria-hidden="true">
+        <span>GTVK</span>
+        <span>WHITE SPACE / 00</span>
+      </div>
+
+      <div class="world-readout" id="worldReadout" hidden>
+        <span id="worldName">Memory World</span>
+        <small id="worldHint">Walk to a door or object.</small>
+      </div>
+
       <div class="boot-message" id="bootMessage">
-        <strong>Loading museum...</strong>
-        <span>If this stays here, run the project from a local server: <code>python -m http.server 8080</code>.</span>
+        <strong>Đang mở Memory World</strong>
+        <span>If this remains visible, run the project through a local server.</span>
       </div>
 
-      <div class="hud hud-top">
-        <div>
-          <span class="hud-label">PROMPT</span>
-          <strong id="promptText">Move near something.</strong>
-        </div>
-        <div>
-          <span class="hud-label">INVENTORY</span>
-          <strong id="inventoryText">Empty</strong>
-        </div>
+      <div class="discovery-hint" id="discoveryHint" aria-hidden="true">
+        <span>DI CHUYỂN&nbsp;&nbsp;WASD / MŨI TÊN</span>
+        <i></i>
+        <span>TƯƠNG TÁC&nbsp;&nbsp;E / ENTER</span>
       </div>
 
-      <div class="hud hud-bottom">
-        <p id="messageText">WASD / Arrow keys to move. E / Enter to interact.</p>
+      <div class="interaction-prompt" id="interactionPrompt" hidden aria-live="polite">
+        <span id="interactionName"></span>
+        <kbd>E</kbd>
+      </div>
+
+      <div class="inventory-peek" id="inventoryPeek" hidden>
+        <span>COLLECTED</span>
+        <strong id="inventoryText"></strong>
+      </div>
+
+      <div class="message-plaque" id="messagePlaque" hidden aria-live="polite">
+        <p id="messageText"></p>
       </div>
 
       <form class="eris-terminal" id="erisTerminal" hidden>
@@ -60,13 +64,7 @@
           <input id="terminalInput" autocomplete="off" placeholder="ask the child world..." />
         </label>
       </form>
-    </section>
 
-    <section class="control-strip" aria-label="Controls">
-      <div class="keys">
-        <span>Move</span><strong>WASD / Arrows</strong>
-        <span>Interact</span><strong>E / Enter</strong>
-      </div>
       <div class="mobile-controls" aria-label="Touch controls">
         <div class="dpad">
           <button type="button" data-move="up" aria-label="Move up">▲</button>

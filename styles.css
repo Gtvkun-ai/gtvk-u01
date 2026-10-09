@@ -1,34 +1,34 @@
 :root {
-  --paper: #f3f1ec;
-  --paper-2: #e7e3da;
-  --ink: #1b1d1b;
-  --muted: #747870;
-  --line: #d4d0c6;
-  --glass: rgba(255, 255, 255, 0.76);
-  --ashes: #538b38;
+  --paper: #f7f6f2;
+  --paper-2: #efede7;
+  --ink: #242521;
+  --muted: #838078;
+  --line: rgba(40, 39, 34, 0.12);
+  --glass: rgba(255, 255, 255, 0.86);
   --eris: #52d7d0;
-  --dark: #111412;
 }
 
 * {
   box-sizing: border-box;
 }
 
-html {
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  min-width: 320px;
+  min-height: 100%;
+  margin: 0;
   background: var(--paper);
   color: var(--ink);
   color-scheme: light;
 }
 
 body {
-  min-width: 320px;
   min-height: 100vh;
-  margin: 0;
-  background:
-    linear-gradient(90deg, rgba(0, 0, 0, 0.035) 1px, transparent 1px),
-    linear-gradient(rgba(0, 0, 0, 0.03) 1px, transparent 1px),
-    var(--paper);
-  background-size: 48px 48px;
+  overflow: hidden;
   font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   text-rendering: optimizeLegibility;
 }
@@ -39,160 +39,258 @@ input {
 }
 
 button:focus-visible,
-input:focus-visible,
-a:focus-visible {
+input:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 3px;
 }
 
 .game-shell {
-  width: min(1180px, calc(100% - 28px));
+  width: 100vw;
   min-height: 100vh;
-  margin: 0 auto;
   display: grid;
-  grid-template-rows: auto 1fr auto;
-  gap: 16px;
-  padding: 18px 0;
-}
-
-.topbar {
-  min-height: 54px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 18px;
-  border-bottom: 1px solid var(--line);
-}
-
-.brand {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.brand-mark {
-  width: 16px;
-  height: 16px;
-  border: 2px solid var(--ink);
-  background: #fff;
-  box-shadow: 5px 5px 0 var(--line);
-}
-
-.world-readout {
-  display: grid;
-  justify-items: end;
-  gap: 2px;
-  color: var(--muted);
-  font-size: 0.82rem;
-}
-
-.world-readout span {
-  color: var(--ink);
-  font-weight: 700;
+  place-items: center;
+  background:
+    radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.95), rgba(244, 242, 236, 0.72) 64%, rgba(232, 229, 221, 0.55));
 }
 
 .game-frame {
   position: relative;
-  align-self: center;
+  width: min(100vw, 177.7778vh);
   overflow: hidden;
-  border: 1px solid #c9c3b8;
-  background: #fff;
-  box-shadow: 0 28px 90px rgba(25, 25, 20, 0.16);
+  background: #fbfaf7;
+  box-shadow: 0 34px 120px rgba(32, 30, 25, 0.12);
   isolation: isolate;
+}
+
+/* White Space cần thực sự giống một khoảng trắng vô biên: không viền web, không bóng card. */
+body[data-world="museum"] .game-shell,
+body[data-world="museum"] .game-frame,
+body[data-world="museum"] #gameCanvas {
+  background: #fafaf9;
+}
+
+body[data-world="museum"] .game-frame {
+  box-shadow: none;
+}
+
+body[data-world="museum"] .site-mark {
+  opacity: 0.32;
+}
+
+/* Trong lúc bước qua cửa, nhường hẳn không gian cho khoảnh khắc chuyển cảnh. */
+.site-mark {
+  transition: opacity 240ms ease;
+}
+body[data-transitioning="true"] .site-mark {
+  opacity: 0;
 }
 
 #gameCanvas {
   display: block;
   width: 100%;
   aspect-ratio: 16 / 9;
-  background: #faf9f5;
+  background: #fbfaf7;
   image-rendering: pixelated;
+}
+
+.site-mark,
+.world-readout,
+.discovery-hint,
+.interaction-prompt,
+.inventory-peek,
+.message-plaque {
+  position: absolute;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.site-mark {
+  top: 24px;
+  left: 28px;
+  display: grid;
+  gap: 2px;
+  color: rgba(33, 32, 28, 0.34);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  line-height: 1.25;
+  letter-spacing: 0.17em;
+}
+
+.site-mark span:first-child {
+  color: rgba(33, 32, 28, 0.58);
+  font-weight: 800;
+  letter-spacing: 0.22em;
+}
+
+body:not([data-world="museum"]) .site-mark {
+  opacity: 0.3;
+}
+
+.world-readout {
+  top: 22px;
+  right: 26px;
+  max-width: 320px;
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(13, 16, 14, 0.52);
+  color: rgba(255, 255, 255, 0.62);
+  backdrop-filter: blur(9px);
+  font-size: 11px;
+}
+
+.world-readout span {
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .boot-message {
   position: absolute;
   z-index: 12;
   inset: 50% auto auto 50%;
-  width: min(480px, calc(100% - 36px));
+  width: min(420px, calc(100% - 40px));
   display: grid;
-  gap: 8px;
-  padding: 18px 20px;
-  border: 1px solid #c9c3b8;
+  gap: 7px;
+  padding: 17px 20px;
+  border: 1px solid rgba(38, 36, 31, 0.1);
   background: rgba(255, 255, 255, 0.94);
   color: var(--ink);
   text-align: center;
   transform: translate(-50%, -50%);
-  box-shadow: 0 18px 70px rgba(25, 25, 20, 0.14);
+  box-shadow: 0 22px 80px rgba(28, 26, 22, 0.1);
+}
+
+.boot-message strong {
+  font-weight: 650;
 }
 
 .boot-message span {
   color: var(--muted);
-  font-size: 0.9rem;
-  line-height: 1.45;
-}
-
-.boot-message code {
-  color: var(--ink);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.86em;
+  font-size: 0.8rem;
 }
 
 .game-ready .boot-message {
   display: none;
 }
 
-.hud {
-  position: absolute;
-  z-index: 5;
-  left: 16px;
-  right: 16px;
+.discovery-hint {
+  left: 50%;
+  bottom: 25px;
   display: flex;
-  justify-content: space-between;
-  gap: 14px;
-  pointer-events: none;
+  align-items: center;
+  gap: 13px;
+  color: rgba(41, 39, 34, 0.48);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 9px;
+  letter-spacing: 0.08em;
+  transform: translateX(-50%);
+  animation: museum-hint-in 700ms ease-out both;
 }
 
-.hud-top {
-  top: 14px;
+.discovery-hint i {
+  width: 22px;
+  height: 1px;
+  background: rgba(41, 39, 34, 0.16);
 }
 
-.hud-bottom {
-  bottom: 14px;
+.interaction-prompt {
+  left: 50%;
+  bottom: 26px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100% - 40px);
+  padding: 8px 9px 8px 13px;
+  border: 1px solid rgba(42, 40, 35, 0.12);
+  background: rgba(255, 255, 255, 0.88);
+  color: #3a3833;
+  box-shadow: 0 12px 42px rgba(29, 27, 23, 0.08);
+  backdrop-filter: blur(10px);
+  transform: translateX(-50%);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
-.hud > div,
-.hud-bottom p {
-  margin: 0;
-  padding: 9px 11px;
-  border: 1px solid rgba(20, 20, 18, 0.12);
-  background: var(--glass);
-  backdrop-filter: blur(8px);
+body:not([data-world="museum"]) .interaction-prompt {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(12, 16, 14, 0.72);
+  color: #f5f7f4;
 }
 
-.hud > div {
-  min-width: min(320px, 48%);
+.interaction-prompt kbd {
+  min-width: 26px;
+  padding: 4px 6px;
+  border: 1px solid rgba(42, 40, 35, 0.22);
+  background: rgba(248, 247, 243, 0.8);
+  color: #35332e;
+  font: inherit;
+  text-align: center;
+}
+
+.inventory-peek {
+  top: 24px;
+  right: 26px;
+  min-width: 148px;
   display: grid;
   gap: 3px;
+  padding: 8px 10px;
+  border-top: 1px solid rgba(42, 40, 35, 0.16);
+  color: var(--ink);
+  text-align: right;
 }
 
-.hud-label {
+.inventory-peek span {
   color: var(--muted);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.68rem;
-  letter-spacing: 0.08em;
+  font-size: 8px;
+  letter-spacing: 0.13em;
 }
 
-.hud strong {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.inventory-peek strong {
+  font-size: 11px;
+  font-weight: 650;
 }
 
-.hud-bottom p {
-  max-width: min(640px, 100%);
-  color: #2f332e;
+body:not([data-world="museum"]) .inventory-peek {
+  top: 84px;
+  border-color: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+
+body:not([data-world="museum"]) .inventory-peek span {
+  color: rgba(255, 255, 255, 0.54);
+}
+
+.message-plaque {
+  left: 50%;
+  bottom: 76px;
+  width: min(500px, calc(100% - 40px));
+  padding: 11px 14px;
+  border-left: 2px solid rgba(46, 43, 37, 0.2);
+  background: rgba(252, 251, 247, 0.86);
+  color: #4b4841;
+  box-shadow: 0 12px 40px rgba(28, 26, 22, 0.06);
+  backdrop-filter: blur(8px);
+  transform: translateX(-50%);
+}
+
+.message-plaque p {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+body:not([data-world="museum"]) .message-plaque {
+  border-left-color: rgba(255, 255, 255, 0.28);
+  background: rgba(12, 16, 14, 0.75);
+  color: #f5f7f4;
 }
 
 .eris-terminal {
@@ -208,16 +306,12 @@ a:focus-visible {
   box-shadow: 0 24px 80px rgba(0, 0, 0, 0.34);
 }
 
-.eris-terminal[hidden] {
-  display: none;
-}
-
 .eris-terminal header {
+  min-height: 40px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  min-height: 40px;
   padding: 0 12px;
   border-bottom: 1px solid rgba(82, 215, 208, 0.35);
   color: var(--eris);
@@ -263,42 +357,19 @@ a:focus-visible {
   outline: 0;
 }
 
-.control-strip {
-  min-height: 72px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  border-top: 1px solid var(--line);
-}
-
-.keys {
-  display: grid;
-  grid-template-columns: auto auto;
-  gap: 8px 12px;
-  align-items: center;
-}
-
-.keys span {
-  color: var(--muted);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.72rem;
-  text-transform: uppercase;
-}
-
-.keys strong {
-  font-size: 0.92rem;
-}
-
 .mobile-controls {
+  position: absolute;
+  z-index: 8;
+  right: 14px;
+  bottom: 14px;
   display: none;
-  align-items: center;
-  gap: 14px;
+  align-items: end;
+  gap: 12px;
 }
 
 .dpad {
-  width: 128px;
-  height: 86px;
+  width: 122px;
+  height: 82px;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows: repeat(2, 1fr);
@@ -307,9 +378,10 @@ a:focus-visible {
 
 .dpad button,
 .interact-button {
-  border: 1px solid var(--line);
-  background: #fff;
+  border: 1px solid rgba(35, 34, 30, 0.2);
+  background: rgba(255, 255, 255, 0.78);
   color: var(--ink);
+  backdrop-filter: blur(9px);
   cursor: pointer;
   touch-action: manipulation;
 }
@@ -340,72 +412,62 @@ a:focus-visible {
 }
 
 .interact-button {
-  width: 68px;
-  height: 68px;
-  border-color: var(--ink);
+  width: 62px;
+  height: 62px;
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-weight: 800;
 }
 
-@media (max-width: 760px) {
+@keyframes museum-hint-in {
+  from { opacity: 0; transform: translate(-50%, 5px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+@media (pointer: coarse), (max-width: 760px) {
+  body {
+    overflow: auto;
+  }
+
   .game-shell {
-    width: min(100% - 14px, 720px);
-    min-height: auto;
-    grid-template-rows: auto auto auto;
-    padding-top: 8px;
-    gap: 10px;
-  }
-
-  .topbar {
-    min-height: 48px;
-  }
-
-  .world-readout small {
-    display: none;
+    min-height: 100svh;
   }
 
   .game-frame {
-    align-self: start;
+    width: 100vw;
   }
 
-  .hud {
-    left: 8px;
-    right: 8px;
-    gap: 6px;
+  .site-mark {
+    top: 12px;
+    left: 14px;
+    font-size: 8px;
   }
 
-  .hud-top {
-    top: 8px;
+  .world-readout {
+    top: 10px;
+    right: 12px;
+    max-width: 230px;
+    font-size: 9px;
   }
 
-  .hud-bottom {
-    bottom: 8px;
+  .world-readout span {
+    font-size: 10px;
   }
 
-  .hud > div {
-    min-width: 0;
-    width: 50%;
-    padding: 5px 7px;
-  }
-
-  .hud-label {
-    font-size: 0.5rem;
-  }
-
-  .hud strong {
-    font-size: 0.74rem;
-  }
-
-  .hud-bottom {
+  .discovery-hint {
     display: none;
   }
 
-  .control-strip {
-    align-items: end;
+  .interaction-prompt {
+    bottom: 10px;
+    font-size: 9px;
   }
 
-  .keys {
+  .interaction-prompt kbd {
     display: none;
+  }
+
+  .message-plaque {
+    bottom: 56px;
   }
 
   .mobile-controls {

@@ -12,8 +12,9 @@ import {
 
 test('museum Ashes door switches into the Ashes mini world', () => {
   const state = createInitialState();
-  state.player.x = 356;
-  state.player.y = 250;
+  const ashesDoor = WORLD_DEFS.museum.exits.find((exit) => exit.id === 'ashes-door');
+  state.player.x = ashesDoor.x;
+  state.player.y = ashesDoor.y;
 
   assert.equal(nearestInteractable(state)?.id, 'ashes-door');
 
@@ -24,6 +25,33 @@ test('museum Ashes door switches into the Ashes mini world', () => {
   assert.equal(result.events[0].type, 'world-change');
 });
 
+test('Ashes/Eris quay về gần cửa tương ứng trong White Space', () => {
+  for (const worldId of ['ashes', 'eris']) {
+    const state = createInitialState(worldId);
+    const returning = WORLD_DEFS[worldId].exits.find((exit) => exit.id === 'museum-return');
+    state.player.x = returning.x;
+    state.player.y = returning.y;
+
+    const result = applyInteraction(state);
+    assert.equal(result.state.worldId, 'museum');
+    const door = WORLD_DEFS.museum.exits.find((exit) => exit.action.targetWorld === worldId);
+    const distance = Math.hypot(result.state.player.x - door.x, result.state.player.y - door.y);
+    assert.ok(distance > door.radius && distance < 160);
+  }
+});
+
+test('bảng tin White Space là notice, không tạo thế giới hay vật phẩm mới', () => {
+  const state = createInitialState();
+  const board = WORLD_DEFS.museum.props.find((prop) => prop.kind === 'bulletin');
+  state.player.x = board.x;
+  state.player.y = board.y;
+  assert.equal(nearestInteractable(state)?.id, board.id);
+  const result = applyInteraction(state);
+  assert.equal(result.state.worldId, 'museum');
+  assert.deepEqual(result.state.inventory, []);
+  assert.equal(result.events[0].type, 'notice');
+});
+
 test('movement is clamped to the current world bounds', () => {
   const state = createInitialState();
   state.player.x = 4;
@@ -31,8 +59,8 @@ test('movement is clamped to the current world bounds', () => {
 
   const moved = movePlayer(state, { left: true, up: true }, 1);
 
-  assert.equal(moved.player.x, 32);
-  assert.equal(moved.player.y, 32);
+  assert.equal(moved.player.x, WORLD_DEFS.museum.bounds.left);
+  assert.equal(moved.player.y, WORLD_DEFS.museum.bounds.top);
 });
 
 test('Ashes item pickup records inventory and removes the item', () => {

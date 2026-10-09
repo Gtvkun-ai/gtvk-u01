@@ -37,10 +37,12 @@ export function drawPlayer(ctx, state, assets, moving, animationFrame) {
   const sourceY = row * 32;
 
   ctx.save();
-  if (state.worldId === 'museum') {
-    ctx.filter = 'grayscale(1) brightness(1.55) contrast(0.84)';
-    ctx.globalAlpha = 0.86;
-  }
+  // Giữ màu xanh nguyên bản của Hyou: đó là điểm màu duy nhất giữa White Space.
+  // Bóng đặt TRƯỚC sprite để không che mất bàn chân nhân vật.
+  ctx.fillStyle = state.worldId === 'museum' ? 'rgba(35,35,45,0.1)' : 'rgba(0,0,0,0.18)';
+  ctx.beginPath();
+  ctx.ellipse(state.player.x, state.player.y + 5, height * 0.22, height * 0.08, 0, 0, Math.PI * 2);
+  ctx.fill();
 
   if (flipX) {
     ctx.translate(state.player.x, 0);
@@ -50,11 +52,6 @@ export function drawPlayer(ctx, state, assets, moving, animationFrame) {
     ctx.drawImage(sheet, sourceX, sourceY, 16, 32, state.player.x - width / 2, destY, width, height);
   }
   ctx.restore();
-
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
-  ctx.beginPath();
-  ctx.ellipse(state.player.x, state.player.y + 5, height * 0.22, height * 0.08, 0, 0, Math.PI * 2);
-  ctx.fill();
 }
 
 export function drawNode(ctx, x, y, label, active) {

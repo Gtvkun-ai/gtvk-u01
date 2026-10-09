@@ -5,6 +5,7 @@ import {
   movePlayer,
 } from '../game-core.js';
 import { computeViewport, drawLetterbox } from './view.js';
+import { advanceMemoryTransition, createMemoryTransition, drawMemoryTransition } from './memory-transition.js';
 
 // Runtime chỉ điều phối state -> update -> render. Logic riêng của từng world nằm ngoài file này.
 export function createGameRuntime({
@@ -25,6 +26,7 @@ export function createGameRuntime({
   let frameTimer = 0;
   let animationFrame = 0;
   let frameRequest = null;
+  let transition = null;
 
   function tick(now) {
     const dt = Math.min((now - lastTime) / 1000, 0.05);
@@ -32,7 +34,17 @@ export function createGameRuntime({
     const input = getInputState();
     const moving = Object.values(input).some(Boolean);
 
-    if (!isPaused()) {
+    if (transition) {
+      // Trong lúc chuyển cảnh, khóa di chuyển nhưng vẫn cho animation chạy theo thời gian.
+      const advanced = advanceMemoryTransition(transition, dt);
+      transition = advanced.transition;
+      if (advanced.commit) {
+        state = advanced.commit.state;
+        for (const event of advanced.commit.events) onInteractionEvent(event, state);
+        frameTimer = 0;
+        animationFrame = 0;
+      }
+    } else if (!isPaused()) {
       if (moving) {
         state = movePlayer(state, input, dt);
         frameTimer += dt;
@@ -46,7 +58,7 @@ export function createGameRuntime({
       }
     }
 
-    draw(moving);
+    draw(moving && !transition);
     frameRequest = requestAnimationFrame(tick);
   }
 
@@ -66,14 +78,23 @@ export function createGameRuntime({
 
     ctx.restore();
     drawLetterbox(ctx, canvas, view);
-    onHudUpdate(state, world);
+    // Overlay nằm trong hệ tọa độ màn hình, không lệch theo camera.
+    drawMemoryTransition(ctx, canvas, transition);
+    onHudUpdate(state, world, Boolean(transition));
   }
 
   function interact() {
+    if (transition) return { state, events: [] }; // Không spam E qua nhiều cửa khi đang fade.
     const result = applyInteraction(state);
+    const nextTransition = createMemoryTransition(result, state);
+    if (nextTransition) {
+      transition = nextTransition;
+      onHudUpdate(state, currentWorld(state), true);
+      return { state, events: [] };
+    }
     state = result.state;
     for (const event of result.events) onInteractionEvent(event, state);
-    onHudUpdate(state, currentWorld(state));
+    onHudUpdate(state, currentWorld(state), false);
     return result;
   }
 
@@ -90,5 +111,6 @@ export function createGameRuntime({
     getState() {
       return state;
     },
+    isTransitioning() { return transition !== null; },
   };
 }

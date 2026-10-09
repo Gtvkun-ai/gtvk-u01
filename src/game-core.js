@@ -1,3 +1,5 @@
+import { markPassedMemoryFootprints, updateMemoryFootprintGuidance } from './worlds/memory-footprints.js';
+
 const PLAYER_SPEED = 148;
 const ASHES_FIELD_SOURCE_WIDTH = 456;
 const ASHES_FIELD_SOURCE_HEIGHT = 474;
@@ -58,18 +60,24 @@ export const ASHES_FIELD = {
 export const WORLD_DEFS = {
   museum: {
     id: 'museum',
-    label: 'White Museum',
-    width: 640,
-    height: 360,
-    bounds: { left: 32, top: 32, right: 608, bottom: 328 },
-    spawn: { x: 320, y: 290, facing: 'up' },
+    label: 'Memory World / White Space',
+    // White Space có bản đồ logic rộng để camera đi theo, nhưng KHÔNG vẽ tường/sàn lặp.
+    // Biên chỉ dùng để tránh đi mãi ra vô tận; khu trưng bày nằm xa mép bản đồ.
+    width: 2400,
+    height: 1600,
+    camera: 'follow',
+    viewScale: 1,
+    bounds: { left: 96, top: 96, right: 2304, bottom: 1504 },
+    spawn: { x: 1200, y: 1190, facing: 'up' },
     exits: [
       {
         id: 'ashes-door',
-        label: 'ASHES',
-        x: 356,
-        y: 238,
-        radius: 36,
+        label: 'ASHES OF A DYING WORLD',
+        x: 1200,
+        y: 840,
+        radius: 60,
+        accent: '#a2b9a7',
+        memoryPreview: 'field',
         action: {
           type: 'enter-world',
           targetWorld: 'ashes',
@@ -79,9 +87,11 @@ export const WORLD_DEFS = {
       {
         id: 'eris-door',
         label: 'ERIS',
-        x: 482,
-        y: 238,
-        radius: 36,
+        x: 1640,
+        y: 1180,
+        radius: 60,
+        accent: '#b3b0cc',
+        memoryPreview: 'constellation',
         action: {
           type: 'enter-world',
           targetWorld: 'eris',
@@ -91,14 +101,15 @@ export const WORLD_DEFS = {
     ],
     props: [
       {
-        id: 'archive-table',
-        label: 'Archive table',
-        x: 178,
-        y: 234,
-        radius: 34,
+        id: 'memory-bulletin',
+        kind: 'bulletin',
+        label: 'MẢNH GHI CHÉP',
+        x: 760,
+        y: 1160,
+        radius: 58,
         action: {
           type: 'notice',
-          message: 'Update board: Ashes mini slice and Eris child world are being assembled.',
+          message: 'Đây là bản thử của Memory World. Bước lên phía trước để gặp Ashes, rẽ phải để gặp Eris. Những ghi chép mới sẽ xuất hiện ở đây.',
         },
       },
     ],
@@ -122,7 +133,8 @@ export const WORLD_DEFS = {
         action: {
           type: 'enter-world',
           targetWorld: 'museum',
-          targetSpawn: { x: 356, y: 284, facing: 'down' },
+          // Đứng cách cửa một đoạn để không vô tình tương tác trở lại ngay.
+          targetSpawn: { x: 1200, y: 932, facing: 'down' },
         },
       },
     ],
@@ -169,7 +181,7 @@ export const WORLD_DEFS = {
         action: {
           type: 'enter-world',
           targetWorld: 'museum',
-          targetSpawn: { x: 482, y: 284, facing: 'down' },
+          targetSpawn: { x: 1540, y: 1180, facing: 'left' },
         },
       },
     ],
@@ -231,6 +243,11 @@ export function createInitialState(worldId = 'museum') {
       cloneData(definition.initialState ?? {}),
     ]),
   );
+  // Các dấu chân đã bước qua được lưu theo phiên chơi, kể cả khi vào Ashes/Eris rồi trở về.
+  worlds.museum.passedFootprints = {};
+  // Mỗi vật thể chỉ được 'đánh thức' một lần trong phiên để sóng ký ức không lặp vô hạn.
+  worlds.museum.awakened = {};
+  worlds.museum.guidance = { routeId: null, movement: { x: 0, y: -1 }, updatedAt: 0 };
 
   return {
     worldId: world.id,
@@ -270,6 +287,21 @@ export function movePlayer(state, input, dt) {
   next.player.x = clamp(next.player.x, world.bounds.left, world.bounds.right);
   next.player.y = clamp(next.player.y, world.bounds.top, world.bounds.bottom);
   next.elapsed += Math.max(0, dt);
+  if (world.id === 'museum') {
+    // Thế giới chỉ phản hồi khi người chơi tiến vào vùng gần ký ức.
+    const awaken = next.worlds.museum.awakened;
+    for (const item of [...(world.exits ?? []), ...(world.props ?? [])]) {
+      if (!Object.hasOwn(awaken, item.id) && Math.hypot(next.player.x - item.x, next.player.y - item.y) <= 275) {
+        awaken[item.id] = next.elapsed;
+      }
+    }
+    if (distance > 0 && (vector.x !== 0 || vector.y !== 0)) {
+      updateMemoryFootprintGuidance(world, next, vector);
+      markPassedMemoryFootprints(world, next);
+    } else {
+      updateMemoryFootprintGuidance(world, next, null);
+    }
+  }
   return next;
 }
 
@@ -319,7 +351,8 @@ const INTERACTION_HANDLERS = {
     const next = cloneState(state);
     next.worldId = targetWorld.id;
     next.player = { ...(action.targetSpawn ?? targetWorld.spawn) };
-    next.message = `Entered ${targetWorld.label}.`;
+    // Không hiện thông báo debug kiểu 'Entered world': cửa và nhịp fade tự kể chuyện.
+    next.message = '';
     return {
       state: next,
       events: [{ type: 'world-change', targetWorld: targetWorld.id, id: target.id }],

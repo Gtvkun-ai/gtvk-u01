@@ -7,10 +7,15 @@ import { renderEris } from './src/worlds/eris-renderer.js';
 import { renderMuseum } from './src/worlds/museum-renderer.js';
 
 const canvas = document.querySelector('#gameCanvas');
+const worldReadout = document.querySelector('#worldReadout');
 const worldName = document.querySelector('#worldName');
 const worldHint = document.querySelector('#worldHint');
-const promptText = document.querySelector('#promptText');
+const interactionPrompt = document.querySelector('#interactionPrompt');
+const interactionName = document.querySelector('#interactionName');
+const discoveryHint = document.querySelector('#discoveryHint');
+const inventoryPeek = document.querySelector('#inventoryPeek');
 const inventoryText = document.querySelector('#inventoryText');
+const messagePlaque = document.querySelector('#messagePlaque');
 const messageText = document.querySelector('#messageText');
 const terminal = document.querySelector('#erisTerminal');
 const terminalLog = document.querySelector('#terminalLog');
@@ -20,9 +25,12 @@ const mobileInteract = document.querySelector('#mobileInteract');
 
 const assets = await loadAssets(ASSET_SOURCES);
 const requestedWorld = new URLSearchParams(window.location.search).get('world');
-const initialWorld = requestedWorld === 'ashes' ? 'ashes' : undefined;
+const initialWorld = requestedWorld === 'ashes' || requestedWorld === 'eris' ? requestedWorld : undefined;
 
 let runtime;
+let lastMessage = '';
+let messageVisibleUntil = 0;
+
 const input = createInputController({
   moveButtons: document.querySelectorAll('[data-move]'),
   interactButton: mobileInteract,
@@ -44,7 +52,7 @@ runtime = createGameRuntime({
   },
   getInputState: () => input.getState(),
   isPaused: () => !terminal.hidden,
-  onHudUpdate: updateHud,
+  onHudUpdate: updatePresentation,
   onInteractionEvent: handleInteractionEvent,
 });
 
@@ -64,18 +72,43 @@ closeTerminal.addEventListener('click', () => {
 document.body.classList.add('game-ready');
 runtime.start();
 
-function updateHud(state, world) {
+function updatePresentation(state, world, transitioning = false) {
   const near = nearestInteractable(state);
-  worldName.textContent = world.label;
-  worldHint.textContent =
-    world.id === 'museum'
-      ? 'A quiet room. Doors are the thumbnails.'
-      : world.id === 'ashes'
-        ? 'Field 01 at game scale. Shader pass, trees, grass, no combat.'
-        : 'This world owns its own rules.';
-  promptText.textContent = near ? `${near.label} - press E` : 'Move near something.';
-  inventoryText.textContent = state.inventory.length ? state.inventory.join(', ') : 'Empty';
-  messageText.textContent = state.message || 'WASD / Arrow keys to move. E / Enter to interact.';
+  const inMuseum = world.id === 'museum';
+
+  document.body.dataset.world = world.id;
+  document.body.dataset.transitioning = transitioning ? 'true' : 'false';
+
+  worldReadout.hidden = inMuseum || transitioning;
+  if (!inMuseum) {
+    worldName.textContent = world.label;
+    worldHint.textContent = world.id === 'ashes'
+      ? 'Field 01 / playable exhibit'
+      : 'Living archive / prototype chamber';
+  }
+
+  interactionPrompt.hidden = !near || transitioning;
+  if (near) interactionName.textContent = formatInteractionLabel(near);
+
+  discoveryHint.hidden = transitioning || !(inMuseum && state.elapsed < 7 && !near);
+
+  inventoryPeek.hidden = transitioning || state.inventory.length === 0;
+  inventoryText.textContent = state.inventory.join(' · ');
+
+  if (state.message && state.message !== lastMessage) {
+    lastMessage = state.message;
+    messageVisibleUntil = performance.now() + 4200;
+  }
+
+  const showMessage = Boolean(state.message) && performance.now() < messageVisibleUntil;
+  messagePlaque.hidden = transitioning || !showMessage;
+  if (showMessage) messageText.textContent = state.message;
+}
+
+function formatInteractionLabel(target) {
+  if (target.action?.type === 'enter-world') return target.label;
+  if (target.action?.type === 'pickup') return `TAKE / ${target.label}`;
+  return target.label;
 }
 
 function handleInteractionEvent(event) {
