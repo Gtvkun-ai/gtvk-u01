@@ -44,7 +44,7 @@ export function renderMuseum({ ctx, world, state, assets, moving, animationFrame
   // Dấu chân ở dưới nhân vật, thưa và có nhịp lệch tự nhiên.
   for (const step of getVisibleMemoryFootprints(world, state)) drawMemoryFootprint(ctx, step, state.elapsed);
   // "Khung hồi ức khuyết": motif riêng cho world, không phải bóng đèn của OMORI.
-  drawMemoryRelic(ctx, world.spawn.x, world.spawn.y - 142, state.elapsed, state.player);
+  // Motif khung ký ức giờ thuộc một object giới thiệu tác giả, không còn đè lên Hyou.
 
   for (const item of exhibits) {
     if (item.opacity <= 0) continue;
@@ -52,6 +52,10 @@ export function renderMuseum({ ctx, world, state, assets, moving, animationFrame
     ctx.globalAlpha = item.opacity;
     if (item.action?.type === 'enter-world') drawMemoryDoor(ctx, item, state.elapsed);
     else if (item.kind === 'bulletin') drawBulletin(ctx, item, state.elapsed);
+    else if (item.kind === 'profile') {
+      drawMemoryRelic(ctx, item.x, item.y - 12, state.elapsed, state.player);
+      if (item.showLabel) drawLabel(ctx, item.label, item.x, item.y - 55, '#494c5b');
+    }
     ctx.restore();
     drawMemoryAwakening(ctx, item, state.elapsed);
   }

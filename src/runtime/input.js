@@ -7,6 +7,7 @@ export function createInputController({
   interactButton = null,
   onInteract = () => {},
   canInteract = () => true,
+  isBlocked = () => false,
   onEscape = () => {},
 } = {}) {
   const keys = new Set();
@@ -18,6 +19,9 @@ export function createInputController({
 
   const onKeyDown = (event) => {
     const key = normalizeKey(event);
+    if (key === 'Escape') { onEscape(); return; }
+    // Khi đang đọc nội dung, phím mũi tên phục vụ DOM thay vì di chuyển Hyou.
+    if (isBlocked()) return;
     if (MOVING_KEYS.includes(key)) {
       event.preventDefault();
       keys.add(key);
@@ -25,9 +29,6 @@ export function createInputController({
     if ((key === 'e' || key === 'Enter') && !event.repeat && canInteract()) {
       event.preventDefault();
       onInteract();
-    }
-    if (key === 'Escape') {
-      onEscape();
     }
   };
 
@@ -73,8 +74,9 @@ export function createInputController({
   }
 
   if (interactButton) {
-    interactButton.addEventListener('click', onInteract);
-    cleanups.push(() => interactButton.removeEventListener('click', onInteract));
+    const clickInteract = () => { if (canInteract() && !isBlocked()) onInteract(); };
+    interactButton.addEventListener('click', clickInteract);
+    cleanups.push(() => interactButton.removeEventListener('click', clickInteract));
   }
 
   return {

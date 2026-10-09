@@ -51,6 +51,17 @@
         <p id="messageText"></p>
       </div>
 
+      <!-- Panel giới thiệu nằm trên game: chỉ mở khi người chơi chủ động nhấn E gần một ký ức. -->
+      <div class="memory-overlay" id="memoryOverlay" hidden role="presentation">
+        <section class="memory-panel" role="dialog" aria-modal="true" aria-label="Trang ký ức" aria-describedby="memoryPanelCaption">
+          <header class="memory-panel-header">
+            <span id="memoryPanelCaption">GTVK / MEMORY ARCHIVE</span>
+            <button type="button" class="memory-close" data-memory-close aria-label="Đóng trang ký ức">×</button>
+          </header>
+          <div class="memory-panel-scroll" data-memory-content></div>
+        </section>
+      </div>
+
       <form class="eris-terminal" id="erisTerminal" hidden>
         <header>
           <span>TALK TO ERIS</span>

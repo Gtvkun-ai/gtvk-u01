@@ -485,3 +485,103 @@ body:not([data-world="museum"]) .message-plaque {
     animation-iteration-count: 1 !important;
   }
 }
+
+/* WHITE SPACE v0.5 — trang ký ức là phần đọc nội dung, không phải UI game thường trực.
+   Nền trắng tương phản với nội dung xám mực và mảng ảnh dự án, không lạm dụng neon. */
+.memory-overlay {
+  position: absolute;
+  z-index: 30;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: clamp(12px, 3vw, 38px);
+  background: rgba(40, 43, 49, 0.38);
+  backdrop-filter: blur(6px);
+  animation: memory-overlay-in 240ms ease-out both;
+}
+.memory-panel {
+  display: flex;
+  flex-direction: column;
+  width: min(900px, 100%);
+  max-height: 100%;
+  border: 1px solid #d4d6dc;
+  background: #faf9f6;
+  box-shadow: 0 26px 100px rgba(24, 27, 36, 0.22);
+  color: #262b32;
+}
+.memory-panel-header {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 46px;
+  padding: 0 12px 0 23px;
+  border-bottom: 1px solid #e5e4e0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .16em;
+  color: #8b8d96;
+}
+.memory-close {
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: transparent;
+  color: #686b74;
+  font-size: 25px;
+  cursor: pointer;
+}
+.memory-close:hover { background: #f0f0ef; color: #303039; }
+.memory-panel-scroll { min-height: 0; overflow: auto; overscroll-behavior: contain; }
+.memory-layout { display: grid; grid-template-columns: minmax(190px, .84fr) minmax(300px, 1.16fr); min-height: 360px; }
+.memory-art { position: relative; min-height: 360px; overflow: hidden; background: #eeeae3; }
+.memory-art--image { background: #afbea9; }
+.memory-art img { width: 100%; height: 100%; object-fit: cover; display: block; position: absolute; inset: 0; image-rendering: pixelated; }
+.memory-art::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg,transparent 50%,rgba(16,18,25,.35)); }
+.memory-art--constellation { background: radial-gradient(circle at 60% 35%, #5b587c, #252536 68%, #151721); }
+.memory-star { position: absolute; width: 5px; height: 5px; background: #e6e6f6; box-shadow: 0 0 16px #d9d7ff; }
+.memory-art--portrait-placeholder { display: grid; place-items: center; background: #e8e9ed; }
+.memory-art-symbol { color: #9c9fac; font-family: ui-monospace, Consolas, monospace; font-size: 9rem; font-weight: 200; line-height: 1; }
+.memory-art-caption { position: absolute; z-index: 1; bottom: 17px; left: 20px; color: #f9f9fd; font-family: ui-monospace, Consolas, monospace; font-size: 9px; letter-spacing: .14em; }
+.memory-copy { padding: clamp(23px, 4vw, 46px); display: flex; flex-direction: column; align-items: start; }
+.memory-eyebrow { margin: 0 0 14px; color: #7f8494; font-family: ui-monospace, Consolas, monospace; font-size: 10px; letter-spacing: .18em; font-weight: 650; }
+.memory-title { margin: 0; color: #252934; font-size: clamp(25px, 3.1vw, 36px); letter-spacing: -.035em; line-height: 1.13; font-weight: 720; }
+.memory-subtitle { margin: 13px 0 22px; color: #6c7180; font-size: 13px; font-style: italic; }
+.memory-summary { margin: 0; color: #414651; font-size: 13px; line-height: 1.85; }
+.memory-details { margin: 19px 0 8px; padding-left: 19px; color: #575b64; font-size: 12px; line-height: 1.65; }
+.memory-details li + li { margin-top: 8px; }
+.memory-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 18px 0; }
+.memory-tags span { padding: 5px 9px; border: 1px solid #dbdfe4; color: #7c7f89; font-family: ui-monospace, Consolas, monospace; font-size: 10px; }
+.memory-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: auto; padding-top: 22px; }
+.memory-primary, .memory-secondary, .memory-link { border-radius: 0; padding: 11px 15px; font-size: 12px; cursor: pointer; text-decoration: none; }
+.memory-primary { border: 1px solid #303744; background: #303744; color: white; }
+.memory-primary:hover { background: #525b6a; }
+.memory-secondary, .memory-link { border: 1px solid #d4d6dc; background: transparent; color: #5e6570; }
+.memory-secondary:hover, .memory-link:hover { background: #f0f0f1; }
+.memory-panel button:focus-visible, .memory-panel a:focus-visible { outline: 2px solid #636f9a; outline-offset: 2px; }
+.journal-layout { display: grid; grid-template-columns: minmax(250px, .88fr) 1.12fr; min-height: 360px; }
+.journal-sidebar { padding: clamp(20px, 3vw, 32px); border-right: 1px solid #e3e4e8; }
+.journal-intro { font-size: 12px; color: #7d808b; line-height: 1.7; }
+.journal-entries { display: grid; margin-top: 24px; }
+.journal-entry { padding: 12px 4px 12px 13px; display: flex; flex-direction: column; gap: 5px; text-align: left; border: 0; border-left: 2px solid transparent; border-bottom: 1px solid #e7e7e8; background: transparent; color: #343945; cursor: pointer; }
+.journal-entry:hover { background: #f2f2f4; }
+.journal-entry.is-current { border-left-color: #777f96; background: #eeeff1; }
+.journal-entry-index { font-family: ui-monospace, Consolas, monospace; letter-spacing: .12em; color: #999da7; font-size: 9px; }
+.journal-entry strong { font-size: 13px; }
+.journal-entry small { color: #777c85; font-size: 11px; line-height: 1.55; }
+.journal-paper { padding: clamp(23px, 4vw, 44px); }
+.journal-paper h3 { margin: 0 0 25px; font-size: clamp(22px, 2.6vw, 29px); line-height: 1.25; letter-spacing: -.02em; }
+.journal-paper > p:not(.memory-eyebrow) { font-size: 13px; line-height: 2; color: #555b64; margin: 0 0 17px; }
+@keyframes memory-overlay-in { from { opacity: 0; } to { opacity: 1; } }
+@media (max-width: 760px) {
+  .memory-overlay { position: fixed; padding: 12px; z-index: 40; }
+  .memory-panel { max-height: min(90dvh, 760px); }
+  .memory-layout, .journal-layout { grid-template-columns: 1fr; }
+  .memory-art { min-height: 160px; max-height: 200px; }
+  .memory-art--portrait-placeholder { min-height: 120px; }
+  .memory-art-symbol { font-size: 5rem; }
+  .memory-copy { padding: 24px; }
+  .journal-sidebar { border-right: 0; border-bottom: 1px solid #e3e4e8; }
+  .journal-entries { margin-top: 12px; }
+}

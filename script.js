@@ -1,3 +1,5 @@
+import { getContentForTarget } from './src/content/catalog.js';
+import { createMemoryPanel } from './src/runtime/memory-panel.js';
 import { erisReply, nearestInteractable } from './src/game-core.js';
 import { ASSET_SOURCES, loadAssets } from './src/runtime/assets.js';
 import { createGameRuntime } from './src/runtime/game-runtime.js';
@@ -22,6 +24,7 @@ const terminalLog = document.querySelector('#terminalLog');
 const terminalInput = document.querySelector('#terminalInput');
 const closeTerminal = document.querySelector('#closeTerminal');
 const mobileInteract = document.querySelector('#mobileInteract');
+const memoryOverlay = document.querySelector('#memoryOverlay');
 
 const assets = await loadAssets(ASSET_SOURCES);
 const requestedWorld = new URLSearchParams(window.location.search).get('world');
@@ -30,14 +33,28 @@ const initialWorld = requestedWorld === 'ashes' || requestedWorld === 'eris' ? r
 let runtime;
 let lastMessage = '';
 let messageVisibleUntil = 0;
+// Khi đang mở trang ký ức, game tạm dừng. Không chuyển world khi người chơi chỉ đang đọc.
+const memoryPanel = createMemoryPanel({
+  root: memoryOverlay,
+  onEnter: (target) => {
+    input.clear();
+    // Click CTA chỉ hợp lệ nếu Hyou vẫn đang ở vùng tương tác của đúng cánh cửa.
+    if (nearestInteractable(runtime.getState())?.id === target?.id) {
+      runtime.interact({ bypassPreview: true });
+    }
+  },
+  onClose: () => input.clear(),
+});
 
 const input = createInputController({
   moveButtons: document.querySelectorAll('[data-move]'),
   interactButton: mobileInteract,
   onInteract: () => runtime?.interact(),
-  canInteract: () => terminal.hidden,
+  canInteract: () => terminal.hidden && !memoryPanel.isOpen,
+  isBlocked: () => !terminal.hidden || memoryPanel.isOpen,
   onEscape: () => {
-    if (!terminal.hidden) terminal.hidden = true;
+    if (memoryPanel.isOpen) memoryPanel.close();
+    else if (!terminal.hidden) terminal.hidden = true;
   },
 });
 
@@ -51,9 +68,15 @@ runtime = createGameRuntime({
     eris: renderEris,
   },
   getInputState: () => input.getState(),
-  isPaused: () => !terminal.hidden,
+  isPaused: () => !terminal.hidden || memoryPanel.isOpen,
   onHudUpdate: updatePresentation,
   onInteractionEvent: handleInteractionEvent,
+  onMemoryInspect: (target) => {
+    const item = getContentForTarget(target);
+    if (!item) return false;
+    input.clear();
+    return memoryPanel.open(item, target);
+  },
 });
 
 terminal.addEventListener('submit', (event) => {
@@ -87,10 +110,10 @@ function updatePresentation(state, world, transitioning = false) {
       : 'Living archive / prototype chamber';
   }
 
-  interactionPrompt.hidden = !near || transitioning;
+  interactionPrompt.hidden = !near || transitioning || memoryPanel.isOpen;
   if (near) interactionName.textContent = formatInteractionLabel(near);
 
-  discoveryHint.hidden = transitioning || !(inMuseum && state.elapsed < 7 && !near);
+  discoveryHint.hidden = transitioning || memoryPanel.isOpen || !(inMuseum && state.elapsed < 7 && !near);
 
   inventoryPeek.hidden = transitioning || state.inventory.length === 0;
   inventoryText.textContent = state.inventory.join(' · ');
@@ -101,7 +124,7 @@ function updatePresentation(state, world, transitioning = false) {
   }
 
   const showMessage = Boolean(state.message) && performance.now() < messageVisibleUntil;
-  messagePlaque.hidden = transitioning || !showMessage;
+  messagePlaque.hidden = transitioning || memoryPanel.isOpen || !showMessage;
   if (showMessage) messageText.textContent = state.message;
 }
 

@@ -3,6 +3,7 @@ import {
   createInitialState,
   currentWorld,
   movePlayer,
+  nearestInteractable,
 } from '../game-core.js';
 import { computeViewport, drawLetterbox } from './view.js';
 import { advanceMemoryTransition, createMemoryTransition, drawMemoryTransition } from './memory-transition.js';
@@ -17,6 +18,7 @@ export function createGameRuntime({
   isPaused = () => false,
   onHudUpdate = () => {},
   onInteractionEvent = () => {},
+  onMemoryInspect = () => false,
 }) {
   const ctx = canvas.getContext('2d');
   ctx.imageSmoothingEnabled = false;
@@ -83,8 +85,14 @@ export function createGameRuntime({
     onHudUpdate(state, world, Boolean(transition));
   }
 
-  function interact() {
-    if (transition) return { state, events: [] }; // Không spam E qua nhiều cửa khi đang fade.
+  function interact({ bypassPreview = false } = {}) {
+    if (transition || isPaused()) return { state, events: [] }; // Không spam E khi đang fade hoặc mở panel.
+    // Ở White Space, E trước tiên xem ký ức. CTA trong panel mới thực sự vào world.
+    // Chỉ xét đối tượng hiện ở khoảng tương tác, không mở trang dự án ở xa.
+    const nearby = currentWorld(state).id === 'museum' ? nearestInteractable(state) : null;
+    if (!bypassPreview && nearby?.memoryId && onMemoryInspect(nearby)) {
+      return { state, events: [{ type: 'memory-inspect', id: nearby.id }] };
+    }
     const result = applyInteraction(state);
     const nextTransition = createMemoryTransition(result, state);
     if (nextTransition) {

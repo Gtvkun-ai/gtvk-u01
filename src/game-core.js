@@ -78,6 +78,7 @@ export const WORLD_DEFS = {
         radius: 60,
         accent: '#a2b9a7',
         memoryPreview: 'field',
+        memoryId: 'ashes',
         action: {
           type: 'enter-world',
           targetWorld: 'ashes',
@@ -92,6 +93,7 @@ export const WORLD_DEFS = {
         radius: 60,
         accent: '#b3b0cc',
         memoryPreview: 'constellation',
+        memoryId: 'eris',
         action: {
           type: 'enter-world',
           targetWorld: 'eris',
@@ -103,6 +105,7 @@ export const WORLD_DEFS = {
       {
         id: 'memory-bulletin',
         kind: 'bulletin',
+        memoryId: 'journal',
         label: 'MẢNH GHI CHÉP',
         x: 760,
         y: 1160,
@@ -111,6 +114,16 @@ export const WORLD_DEFS = {
           type: 'notice',
           message: 'Đây là bản thử của Memory World. Bước lên phía trước để gặp Ashes, rẽ phải để gặp Eris. Những ghi chép mới sẽ xuất hiện ở đây.',
         },
+      },
+      {
+        id: 'author-memory',
+        kind: 'profile',
+        memoryId: 'author',
+        label: 'NGƯỜI LƯU GIỮ',
+        x: 1040,
+        y: 1040,
+        radius: 56,
+        action: { type: 'notice', message: 'Một mảnh ký ức về người tạo nên nơi này.' },
       },
     ],
   },
