@@ -333,8 +333,14 @@ body:not([data-world="museum"]) .message-plaque {
   border: 0;
   background: transparent;
   color: inherit;
-  font-size: 1.1rem;
+  font-size: 1.05rem;
   cursor: pointer;
+}
+
+.eris-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
 .eris-terminal-body {

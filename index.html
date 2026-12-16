@@ -65,7 +65,10 @@
       <form class="eris-terminal" id="erisTerminal" hidden>
         <header>
           <span id="erisEmotionBadge">ERIS // CALM</span>
-          <button type="button" id="closeTerminal" aria-label="Close terminal">×</button>
+          <div class="eris-header-actions">
+            <button type="button" id="toggleVoice" aria-label="Bật hoặc tắt giọng nói Eris" title="Giọng nói tiếng Việt (ElevenLabs)">🔊</button>
+            <button type="button" id="closeTerminal" aria-label="Close terminal">×</button>
+          </div>
         </header>
         <div class="eris-terminal-body">
           <div class="eris-live2d-stage">

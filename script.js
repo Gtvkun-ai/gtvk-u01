@@ -25,6 +25,7 @@ const terminal = document.querySelector('#erisTerminal');
 const terminalLog = document.querySelector('#terminalLog');
 const terminalInput = document.querySelector('#terminalInput');
 const closeTerminal = document.querySelector('#closeTerminal');
+const toggleVoice = document.querySelector('#toggleVoice');
 const live2dCanvas = document.querySelector('#erisLive2dCanvas');
 const live2dStatus = document.querySelector('#erisLive2dStatus');
 const emotionBadge = document.querySelector('#erisEmotionBadge');
@@ -88,6 +89,7 @@ const erisTerminal = createErisLiveTerminal({
   terminal,
   terminalLog,
   terminalInput,
+  toggleVoice,
   live2dCanvas,
   live2dStatus,
   emotionBadge,
