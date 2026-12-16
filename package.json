@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "bump-cache": "node tools/bump-cache.mjs",
+    "deploy": "node tools/deploy.mjs"
   }
 }
