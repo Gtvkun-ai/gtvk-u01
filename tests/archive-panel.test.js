@@ -61,7 +61,7 @@ test('archive panel thực sự render, tìm kiếm, lọc và chọn item mà k
 
     const search = root.memoryContent.querySelector('.archive-search');
     const list = root.memoryContent.querySelector('.archive-entries');
-    assert.equal(list.children.length, 5);
+    assert.equal(list.children.length, 6);
     search.value = 'khong ton tai 123';
     search.dispatch('input');
     // Có thể lọc cả khi không có kết quả.

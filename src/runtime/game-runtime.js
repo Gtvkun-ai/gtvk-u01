@@ -132,11 +132,22 @@ export function createGameRuntime({
 
   return {
     start() {
-      if (frameRequest === null) frameRequest = requestAnimationFrame(tick);
+      if (frameRequest === null) {
+        lastTime = performance.now();
+        frameRequest = requestAnimationFrame(tick);
+      }
     },
     stop() {
       if (frameRequest !== null) cancelAnimationFrame(frameRequest);
       frameRequest = null;
+    },
+    enterWorld(worldId) {
+      if (!worldId) return;
+      transition = null;
+      state = createInitialState(worldId);
+      frameTimer = 0;
+      animationFrame = 0;
+      draw(false);
     },
     draw,
     interact,

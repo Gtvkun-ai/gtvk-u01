@@ -38,9 +38,10 @@ export function getMuseumExhibitPresentation(world, state) {
 
 export function renderMuseum({ ctx, world, state, assets, moving, animationFrame }) {
   const exhibits = getMuseumExhibitPresentation(world, state);
-  ctx.fillStyle = '#fafaf9';
+  ctx.fillStyle = '#f8f7f3';
   ctx.fillRect(0, 0, world.width, world.height);
 
+  drawPaperFloor(ctx, state);
   drawQuietAtmosphere(ctx, state);
   // Dấu chân ở dưới nhân vật, thưa và có nhịp lệch tự nhiên.
   for (const step of getVisibleMemoryFootprints(world, state)) drawMemoryFootprint(ctx, step, state.elapsed, assets);
@@ -51,6 +52,7 @@ export function renderMuseum({ ctx, world, state, assets, moving, animationFrame
     if (item.opacity <= 0) continue;
     ctx.save();
     ctx.globalAlpha = item.opacity;
+    drawExhibitShadow(ctx, item);
     // Với cửa, vầng sáng nhẹ nằm bên dưới sprite, không làm nhòe pixel của nó.
     if (item.kind === 'memory-door' && assets?.[item.memoryPreview === 'field' ? 'doorField' : item.memoryPreview === 'constellation' ? 'doorConstellation' : 'doorPlain']) drawDoorHalo(ctx, item, state.elapsed);
     const hasArt = drawMemoryArt(ctx, item, assets, state.elapsed);
@@ -64,9 +66,9 @@ export function renderMuseum({ ctx, world, state, assets, moving, animationFrame
     if (hasArt && item.showLabel) {
       const key = item.kind === 'memory-door' ? 'doorPlain' : item.kind;
       const height = MEMORY_ART[key]?.height ?? 64;
-      drawLabel(ctx, item.label, item.x, item.y - height - 15, '#4e5164');
+      drawLabel(ctx, item.label, item.x, item.y - height - 15, '#3b3d48');
     } else if (!hasArt && item.kind === 'profile' && item.showLabel) {
-      drawLabel(ctx, item.label, item.x, item.y - 55, '#494c5b');
+      drawLabel(ctx, item.label, item.x, item.y - 55, '#3b3d48');
     }
     ctx.restore();
     drawMemoryAwakening(ctx, item, state.elapsed);
@@ -77,9 +79,71 @@ export function renderMuseum({ ctx, world, state, assets, moving, animationFrame
   drawOpeningWhisper(ctx, world, state);
   // Lần đầu mở website: khoảng trắng từ từ nhường chỗ cho Hyou, không spawn đột ngột.
   if (state.elapsed < 1.1) {
-    ctx.fillStyle = `rgba(250,250,249,${1 - smoothstep(state.elapsed / 1.1)})`;
+    ctx.fillStyle = `rgba(248,247,243,${1 - smoothstep(state.elapsed / 1.1)})`;
     ctx.fillRect(0, 0, world.width, world.height);
   }
+}
+
+function drawPaperFloor(ctx, state) {
+  const { x, y } = state.player;
+  // Quầng sáng giấy ấm dịu quanh vị trí Hyou.
+  const light = ctx.createRadialGradient(x, y - 16, 18, x, y, 420);
+  light.addColorStop(0, 'rgba(255,255,253,0.9)');
+  light.addColorStop(0.55, 'rgba(247,245,239,0.22)');
+  light.addColorStop(1, 'rgba(235,231,222,0.28)');
+  ctx.fillStyle = light;
+  ctx.fillRect(x - 520, y - 340, 1040, 680);
+
+  // Dấu định vị kiến trúc (+) rất mảnh trên sàn giấy: tạo cảm giác chiều sâu và chuyển động.
+  const step = 160;
+  const startX = Math.floor((x - 520) / step) * step;
+  const startY = Math.floor((y - 340) / step) * step;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(116,112,102,0.14)';
+  ctx.lineWidth = 1;
+  for (let gx = startX; gx <= x + 520; gx += step) {
+    for (let gy = startY; gy <= y + 340; gy += step) {
+      const dist = Math.hypot(gx - x, gy - y);
+      if (dist > 440) continue;
+      ctx.globalAlpha = (1 - dist / 440) * 0.55;
+      ctx.beginPath();
+      ctx.moveTo(gx - 4, gy);
+      ctx.lineTo(gx + 4, gy);
+      ctx.moveTo(gx, gy - 4);
+      ctx.lineTo(gx, gy + 4);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+
+  // Hạt giấy mỹ thuật cố định theo tọa độ thế giới (không nháy giữa các frame).
+  const grainCell = 96;
+  const gStartX = Math.floor((x - 480) / grainCell) * grainCell;
+  const gStartY = Math.floor((y - 300) / grainCell) * grainCell;
+  ctx.save();
+  for (let gx = gStartX; gx <= x + 480; gx += grainCell) {
+    for (let gy = gStartY; gy <= y + 300; gy += grainCell) {
+      const hash = Math.abs(Math.sin(gx * 12.9898 + gy * 78.233) * 43758.5453) % 1;
+      const px = gx + Math.floor(hash * 72);
+      const py = gy + Math.floor(((hash * 17) % 1) * 72);
+      ctx.fillStyle = hash > 0.5 ? 'rgba(128,123,112,0.065)' : 'rgba(255,255,255,0.22)';
+      ctx.fillRect(px, py, 2, 1);
+    }
+  }
+  ctx.restore();
+}
+
+function drawExhibitShadow(ctx, item) {
+  const rx = item.kind === 'memory-door' ? 28 : item.kind === 'bulletin' ? 26 : 20;
+  const ry = item.kind === 'memory-door' ? 8 : 7;
+  const sy = item.kind === 'memory-door' ? item.y + 5 : item.y + 6;
+  ctx.save();
+  ctx.globalAlpha *= 0.14;
+  ctx.fillStyle = '#3c3932';
+  ctx.beginPath();
+  ctx.ellipse(item.x, sy, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
 }
 
 
@@ -293,10 +357,10 @@ function drawOpeningWhisper(ctx, world, state) {
 
 function drawDistanceMist(ctx, x, y) {
   const radius = 570;
-  const fog = ctx.createRadialGradient(x, y, 140, x, y, radius);
-  fog.addColorStop(0, 'rgba(255,255,255,0)');
-  fog.addColorStop(.6, 'rgba(255,255,255,0.02)');
-  fog.addColorStop(1, 'rgba(255,255,255,0.72)');
+  const fog = ctx.createRadialGradient(x, y, 145, x, y, radius);
+  fog.addColorStop(0, 'rgba(248,247,243,0)');
+  fog.addColorStop(.6, 'rgba(248,247,243,0.04)');
+  fog.addColorStop(1, 'rgba(248,247,243,0.78)');
   ctx.fillStyle = fog;
   ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
 }

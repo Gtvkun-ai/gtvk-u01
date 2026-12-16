@@ -32,6 +32,7 @@ function loadScriptOnce(src) {
 }
 
 export function createErisLiveTerminal({
+  backdrop = null,
   terminal,
   terminalLog,
   terminalInput,
@@ -157,7 +158,7 @@ export function createErisLiveTerminal({
     const p = document.createElement('p');
     if (kind) p.dataset.kind = kind;
     const strong = document.createElement('strong');
-    strong.textContent = `${speaker}: `;
+    strong.textContent = speaker;
     p.append(strong, document.createTextNode(text));
     terminalLog.append(p);
     terminalLog.scrollTop = terminalLog.scrollHeight;
@@ -335,6 +336,7 @@ export function createErisLiveTerminal({
   }
 
   function open() {
+    if (backdrop) backdrop.hidden = false;
     terminal.hidden = false;
     ensureLive2D();
     terminalInput.focus();
@@ -343,6 +345,13 @@ export function createErisLiveTerminal({
   function close() {
     stopAudio();
     terminal.hidden = true;
+    if (backdrop) backdrop.hidden = true;
+  }
+
+  if (backdrop) {
+    backdrop.addEventListener('pointerdown', (event) => {
+      if (event.target === backdrop) close();
+    });
   }
 
   terminal.addEventListener('submit', (event) => {

@@ -30,14 +30,15 @@ test('cửa Ashes/Eris, bảng tin và khung tác giả đều ánh xạ vào n�
   assert.equal(getContentForTarget({ memoryId: '__unknown__' }), null);
 });
 
-test('nhật ký và phần giới thiệu không giả ngày, GitHub hay thành tích cá nhân', () => {
+test('nhật ký và phần giới thiệu dùng thông tin và liên kết GitHub thật', () => {
   assert.ok(JOURNAL.length >= 3);
   assert.equal(new Set(JOURNAL.map((item) => item.id)).size, JOURNAL.length);
   assert.equal(findJournalEntry(JOURNAL[0].id), JOURNAL[0]);
   assert.equal(findJournalEntry('absent'), null);
-  assert.deepEqual(PROFILE.links, []);
-  assert.deepEqual(MEMORIES.ashes.links, []);
-  assert.deepEqual(MEMORIES.eris.links, []);
+  assert.match(PROFILE.links[0]?.url ?? '', /^https:\/\/github\.com\/Gtvkun-ai/);
+  assert.match(MEMORIES.ashes.links[0]?.url ?? '', /^https:\/\/github\.com\/Gtvkun-ai\/ashes-of-a-dying-world$/);
+  assert.match(MEMORIES.eris.links[0]?.url ?? '', /^https:\/\/github\.com\/Gtvkun-ai\/eris$/);
+  assert.match(MEMORIES.anima.links[0]?.url ?? '', /^https:\/\/github\.com\/Gtvkun-ai\/anima$/);
 });
 
 test('bước gần cửa, E chỉ mở trang giới thiệu; CTA sau đó mới chuyển world', () => {

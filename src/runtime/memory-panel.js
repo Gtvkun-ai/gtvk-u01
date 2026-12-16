@@ -12,7 +12,7 @@ const el = (tag, className = '', text) => {
   return node;
 };
 
-export function createMemoryPanel({ root, onEnter = () => {}, onClose = () => {} }) {
+export function createMemoryPanel({ root, onEnter = () => {}, onClose = () => {}, onOpenEris = null }) {
   const content = root.querySelector('[data-memory-content]');
   const closeButton = root.querySelector('[data-memory-close]');
   let activeContent = null;
@@ -21,15 +21,17 @@ export function createMemoryPanel({ root, onEnter = () => {}, onClose = () => {}
   let currentEntryId = null;
 
   function makeCover(item) {
-    const cover = el('div', `memory-art memory-art--${item.cover?.kind ?? 'empty'}`);
+    const coverKind = item.cover?.kind ?? 'empty';
+    const containClass = item.id === 'eris' && coverKind === 'image' ? ' memory-art--contain' : '';
+    const cover = el('div', `memory-art memory-art--${coverKind}${containClass}`);
     cover.setAttribute('aria-label', item.cover?.alt ?? '');
-    if (item.cover?.kind === 'image' && item.cover.src) {
+    if (coverKind === 'image' && item.cover.src) {
       const img = el('img');
       img.src = item.cover.src;
       img.alt = item.cover.alt ?? item.title;
       img.loading = 'lazy';
       cover.append(img);
-    } else if (item.cover?.kind === 'constellation') {
+    } else if (coverKind === 'constellation') {
       for (const [x, y] of [[15,20],[54,16],[78,43],[39,66],[68,82],[27,39]]) {
         const star = el('span', 'memory-star');
         star.style.left = `${x}%`;
@@ -39,7 +41,7 @@ export function createMemoryPanel({ root, onEnter = () => {}, onClose = () => {}
     } else {
       cover.append(el('span', 'memory-art-symbol', '▢'));
     }
-    cover.append(el('span', 'memory-art-caption', item.id === 'author' ? 'STILL BECOMING' : `FRAGMENT / ${item.id.toUpperCase()}`));
+    cover.append(el('span', 'memory-art-caption', item.id === 'author' ? 'CAO NGUYỄN YÊN HOÀ · GTVK' : `FRAGMENT / ${item.id.toUpperCase()}`));
     return cover;
   }
 
@@ -79,7 +81,13 @@ export function createMemoryPanel({ root, onEnter = () => {}, onClose = () => {}
       a.rel = 'noopener noreferrer';
       footer.append(a);
     }
-    const back = el('button', 'memory-secondary', 'Quay lại White Space');
+    if (item.id === 'eris' && typeof onOpenEris === 'function') {
+      const erisBtn = el('button', 'memory-secondary', 'Trò chuyện với Eris (Live2D)');
+      erisBtn.type = 'button';
+      erisBtn.addEventListener('click', () => { close(); onOpenEris(); });
+      footer.append(erisBtn);
+    }
+    const back = el('button', 'memory-secondary', 'Đóng');
     back.type = 'button';
     back.addEventListener('click', close);
     footer.append(back);

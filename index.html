@@ -3,17 +3,281 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <meta name="theme-color" content="#fafaf9" />
-  <meta name="description" content="GTVK Memory World — khám phá những tác phẩm phía sau các cánh cửa ký ức." />
-  <title>GTVK — Memory World</title>
+  <meta name="theme-color" content="#f7f6f2" />
+  <meta name="description" content="Cao Nguyễn Yên Hoà (Gtvkun) — Editorial Portfolio & Interactive Memory World. Game Engineering (ANIMA, Ashes) & Autonomous AI Companion (Eris Live2D)." />
+  <title>Cao Nguyễn Yên Hoà (Gtvkun) — Portfolio & Memory World</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml" />
-  <link rel="stylesheet" href="styles.css?v=20261216d" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=20261216e" />
 </head>
-<body data-world="museum">
-  <main class="game-shell">
+<body data-mode="editorial" data-world="museum">
+  <!-- HƯỚNG A: EDITORIAL PORTFOLIO (MẶT TIỀN MẶC ĐỊNH) -->
+  <div class="editorial-shell" id="editorialShell">
+    <header class="ed-nav">
+      <div class="ed-nav-inner">
+        <a href="#top" class="ed-brand" aria-label="GTVK — Cao Nguyễn Yên Hoà">
+          <span class="ed-brand-mark">GTVK</span>
+          <span class="ed-brand-sep" aria-hidden="true">/</span>
+          <span class="ed-brand-name">Cao Nguyễn Yên Hoà</span>
+        </a>
+        <nav class="ed-nav-links" aria-label="Điều hướng chính">
+          <a href="#works">Dự án</a>
+          <a href="#memory-world">Memory World</a>
+          <a href="#about">Hồ sơ</a>
+        </nav>
+        <div class="ed-nav-actions">
+          <button type="button" class="ed-btn ed-btn--ghost" data-open-eris>
+            <span class="ed-status-dot" aria-hidden="true"></span>
+            Hỏi Eris
+          </button>
+          <button type="button" class="ed-btn ed-btn--primary" data-enter-memory="museum">
+            Enter Memory World
+            <span aria-hidden="true">→</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="top" class="ed-main">
+      <!-- HERO -->
+      <section class="ed-hero" aria-labelledby="heroTitle">
+        <div class="ed-hero-grid">
+          <div class="ed-hero-copy">
+            <p class="ed-eyebrow">PORTFOLIO · 2026 — ĐẠI HỌC SÀI GÒN (SGU)</p>
+            <h1 id="heroTitle" class="ed-display">
+              Cao Nguyễn Yên Hoà
+              <span class="ed-display-sub">Xây dựng <em>thế giới game tương tác</em> và những sinh thể AI có chiều sâu.</span>
+            </h1>
+            <p class="ed-lead">
+              Gtvkun — sinh viên Công nghệ Thông tin tại Đại học Sài Gòn. Tập trung vào kỹ thuật game
+              <strong>Godot 4 · C# / .NET · HD-2D Terrain</strong> và kiến trúc <strong>Autonomous AI Companion</strong>
+              (Live2D Cubism, Multi-Runtime IPC, MCP Tools, giọng nói thời gian thực).
+            </p>
+            <div class="ed-hero-actions">
+              <button type="button" class="ed-btn ed-btn--primary ed-btn--lg" data-enter-memory="museum">
+                Enter Memory World
+                <span aria-hidden="true">↗</span>
+              </button>
+              <button type="button" class="ed-btn ed-btn--ink ed-btn--lg" data-open-eris>
+                <span class="ed-status-dot" aria-hidden="true"></span>
+                Trò chuyện với Eris (Live2D + Voice)
+              </button>
+              <a class="ed-text-link" href="https://github.com/Gtvkun-ai" target="_blank" rel="noopener noreferrer">
+                GitHub @Gtvkun-ai ↗
+              </a>
+            </div>
+          </div>
+
+          <aside class="ed-hero-specimen" aria-label="Xem trước Memory World">
+            <div class="ed-specimen-frame">
+              <img src="assets/memory/preview/style-anchor-v07.png" alt="Xem trước không gian White Space — Memory World của Gtvkun" />
+              <div class="ed-specimen-overlay">
+                <span class="ed-mono-tag">INTERACTIVE EXHIBIT · 00</span>
+                <button type="button" class="ed-specimen-cta" data-enter-memory="museum">Bước vào cùng Hyou →</button>
+              </div>
+            </div>
+            <dl class="ed-specimen-meta">
+              <div>
+                <dt>TÁC PHẨM CHỦ LỰC</dt>
+                <dd>ANIMA · Eris · Ashes</dd>
+              </div>
+              <div>
+                <dt>TRỌNG TÂM</dt>
+                <dd>Game Systems &amp; AI Agent</dd>
+              </div>
+              <div>
+                <dt>ĐỊA ĐIỂM</dt>
+                <dd>TP. Hồ Chí Minh</dd>
+              </div>
+            </dl>
+          </aside>
+        </div>
+      </section>
+
+      <!-- SELECTED WORKS -->
+      <section class="ed-section" id="works" aria-labelledby="worksHeading">
+        <div class="ed-section-head">
+          <div>
+            <p class="ed-eyebrow">01 / DỰ ÁN CHỦ LỰC</p>
+            <h2 id="worksHeading" class="ed-section-title">Selected Works</h2>
+          </div>
+          <p class="ed-section-note">Ba dự án đại diện cho hai hướng kỹ thuật chính: thế giới game tương tác và hệ thống AI đồng hành tự chủ.</p>
+        </div>
+
+        <div class="ed-projects">
+          <!-- 01. ANIMA -->
+          <article class="ed-project-card">
+            <div class="ed-project-media ed-project-media--dark">
+              <img src="assets/showcase/anima-whispering-fields.png" alt="Sơ đồ địa hình và vật liệu Whispering Fields từ dữ liệu map thật của ANIMA" loading="lazy" />
+              <span class="ed-media-badge">GODOT 4.7 · FORWARD+ · TERRAIN3D</span>
+            </div>
+            <div class="ed-project-body">
+              <div class="ed-project-meta">
+                <span class="ed-mono-index">01 / HD-2D GAME</span>
+                <span class="ed-project-status">ACTIVE</span>
+              </div>
+              <h3 class="ed-project-title">ANIMA</h3>
+              <p class="ed-project-subtitle">Thế giới HD-2D địa hình 3D &amp; hệ sinh thái phân lớp.</p>
+              <p class="ed-project-desc">
+                Đồ án game HD-2D trên Godot 4.7 kết hợp chiều sâu địa hình Terrain3D (Jolt Physics) với nhân vật sprite 2D/billboard và thảm thực vật phân tầng.
+              </p>
+              <ul class="ed-arch-list">
+                <li><strong>Terrain3D Native Pipeline:</strong> 4 vùng địa hình 256×256 (.res height/control/color map) với 4 vật liệu procedural pha trộn mượt.</li>
+                <li><strong>MultiMesh Foliage:</strong> Tối ưu 9.220+ cụm cỏ, cỏ bờ nước và đá bám chính xác cao độ địa hình theo phân vùng.</li>
+                <li><strong>Thế giới liên thông:</strong> Hệ thống cảnh Hikaru Farm, Morning Mist Village, Traveler Outpost và Whispering Fields.</li>
+              </ul>
+              <div class="ed-tag-row">
+                <span>Godot 4.7</span>
+                <span>Terrain3D</span>
+                <span>Forward+ / Jolt</span>
+                <span>HD-2D</span>
+              </div>
+              <div class="ed-card-actions">
+                <button type="button" class="ed-btn ed-btn--subtle" data-inspect-memory="anima">Xem hồ sơ kỹ thuật</button>
+                <a class="ed-btn ed-btn--ghost" href="https://github.com/Gtvkun-ai/anima" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+              </div>
+            </div>
+          </article>
+
+          <!-- 02. ERIS -->
+          <article class="ed-project-card ed-project-card--featured">
+            <div class="ed-project-media ed-project-media--eris">
+              <img src="assets/showcase/eris-illustration.png" alt="Minh họa nhân vật Eris — Desktop AI Companion & Live2D" loading="lazy" />
+              <span class="ed-media-badge">LIVE2D CUBISM · MCP AGENT · ELEVENLABS</span>
+            </div>
+            <div class="ed-project-body">
+              <div class="ed-project-meta">
+                <span class="ed-mono-index">02 / AI COMPANION &amp; AGENT</span>
+                <span class="ed-project-status ed-project-status--live">LIVE ON SITE</span>
+              </div>
+              <h3 class="ed-project-title">Eris</h3>
+              <p class="ed-project-subtitle">Desktop Companion, Autonomous AI Agent &amp; 3D Studio Engine.</p>
+              <p class="ed-project-desc">
+                Sinh thể số đồng hành trên Windows kết hợp thân thể Live2D Cubism Native 60 FPS, hệ tâm lý INFJ 4 pha, giọng nói ElevenLabs v3 lip-sync và năng lực AI Agent.
+              </p>
+              <ul class="ed-arch-list">
+                <li><strong>Multi-Runtime IPC:</strong> Giao tiếp UDP thời gian thực giữa Godot 4 C# Shell, Python Orchestrator và OpenGL Live2D Renderer.</li>
+                <li><strong>Modern AI Agent:</strong> ToolRegistry, Markdown Skills (SKILL.md), MCP Stdio Bridge cùng cơ chế phê duyệt Human-in-the-Loop.</li>
+                <li><strong>Real-time Voice &amp; Studio:</strong> Lip-sync theo sóng âm RMS thật và pipeline Godot 3D Shader Studio xuất video tự động.</li>
+              </ul>
+              <div class="ed-tag-row">
+                <span>Python / C#</span>
+                <span>Live2D Cubism</span>
+                <span>MCP &amp; SKILL.md</span>
+                <span>ElevenLabs TTS</span>
+              </div>
+              <div class="ed-card-actions">
+                <button type="button" class="ed-btn ed-btn--ink" data-open-eris>
+                  <span class="ed-status-dot" aria-hidden="true"></span>
+                  Trò chuyện với Eris
+                </button>
+                <a class="ed-btn ed-btn--ghost" href="https://github.com/Gtvkun-ai/eris" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+              </div>
+            </div>
+          </article>
+
+          <!-- 03. ASHES OF A DYING WORLD -->
+          <article class="ed-project-card">
+            <div class="ed-project-media">
+              <img src="assets/showcase/ashes-concept-art.png" alt="Concept art thế giới Ashes of a Dying World" loading="lazy" />
+              <span class="ed-media-badge">GODOT C# · 2D PIXEL RPG · PLAYABLE</span>
+            </div>
+            <div class="ed-project-body">
+              <div class="ed-project-meta">
+                <span class="ed-mono-index">03 / 2D PIXEL RPG</span>
+                <span class="ed-project-status">PLAYABLE DEMO</span>
+              </div>
+              <h3 class="ed-project-title">Ashes of a Dying World</h3>
+              <p class="ed-project-subtitle">Tàn Sinh — Thế giới RPG 2D giàu ánh sáng và sự hồi sinh.</p>
+              <p class="ed-project-desc">
+                Xây dựng quanh nguyên lý thị giác <em>"thế giới đủ đẹp để sự mất mát trở nên có ý nghĩa"</em> — bản demo RPG 2D pixel art với nhân vật Hyou, HUD thủ công và đồng cỏ tương tác.
+              </p>
+              <ul class="ed-arch-list">
+                <li><strong>Clean Runtime Separation:</strong> Tách bạch state thế giới, điều khiển tương tác và lớp render pixel-integer sắc nét.</li>
+                <li><strong>Visual Language &amp; HUD:</strong> Thiết kế hệ UI ngày/đêm, portrait nhân vật và hệ thống phản hồi trực quan không rườm rà.</li>
+                <li><strong>Playable Web Exhibit:</strong> Bước trực tiếp vào Field 01 ngay trong Memory World để điều khiển Hyou khám phá.</li>
+              </ul>
+              <div class="ed-tag-row">
+                <span>Godot C#</span>
+                <span>Pixel Art</span>
+                <span>2D RPG</span>
+                <span>UI Architecture</span>
+              </div>
+              <div class="ed-card-actions">
+                <button type="button" class="ed-btn ed-btn--subtle" data-enter-memory="ashes">Chơi thử demo ↗</button>
+                <a class="ed-btn ed-btn--ghost" href="https://github.com/Gtvkun-ai/ashes-of-a-dying-world" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+              </div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- MEMORY WORLD INVITATION -->
+      <section class="ed-section" id="memory-world" aria-labelledby="memoryInviteHeading">
+        <div class="ed-memory-banner">
+          <div class="ed-memory-banner-copy">
+            <p class="ed-eyebrow">02 / TRẢI NGHIỆM TƯƠNG TÁC ĐẶC BIỆT</p>
+            <h2 id="memoryInviteHeading" class="ed-section-title">White Space — Memory World</h2>
+            <p class="ed-memory-banner-text">
+              Nếu bạn có thêm hai phút yên tĩnh, hãy bước ra khỏi trang hồ sơ truyền thống. Trong <strong>Memory World</strong>, bạn điều khiển Hyou đi bộ giữa khoảng giấy trắng, lần theo những dấu chân mờ dần để mở cánh cửa tới <em>Ashes</em>, phòng mô phỏng <em>Eris</em>, nhật ký phát triển và kho lưu trữ.
+            </p>
+            <div class="ed-banner-controls">
+              <button type="button" class="ed-btn ed-btn--primary ed-btn--lg" data-enter-memory="museum">
+                Enter Memory World
+                <span aria-hidden="true">→</span>
+              </button>
+              <span class="ed-key-hint">WASD / Mũi tên để đi · E để mở ký ức</span>
+            </div>
+          </div>
+          <div class="ed-memory-banner-visual">
+            <img src="assets/showcase/ashes-hud-preview.png" alt="Giao diện runtime và thế giới pixel art trong Ashes" loading="lazy" />
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="ed-footer" id="about">
+      <div class="ed-footer-inner">
+        <div class="ed-footer-bio">
+          <p class="ed-eyebrow">03 / HỒ SƠ &amp; LIÊN HỆ</p>
+          <h2 class="ed-footer-name">Cao Nguyễn Yên Hoà <span>(Gtvkun)</span></h2>
+          <p>Sinh viên Công nghệ Thông tin — Đại học Sài Gòn (SGU). Đam mê kiến trúc game, shader, đồ họa tương tác và ứng dụng AI thực tế.</p>
+        </div>
+        <div class="ed-footer-cols">
+          <div>
+            <h3>KỸ NĂNG CHÍNH</h3>
+            <ul>
+              <li>Godot 4 · C# / .NET · GDScript</li>
+              <li>Terrain3D · Shaders · HD-2D / Pixel Art</li>
+              <li>Python · AI Agents (MCP, SKILL.md)</li>
+              <li>Live2D Cubism · Web Canvas · ElevenLabs</li>
+            </ul>
+          </div>
+          <div>
+            <h3>LỐI TẮT</h3>
+            <ul class="ed-footer-links">
+              <li><a href="https://github.com/Gtvkun-ai" target="_blank" rel="noopener noreferrer">GitHub (@Gtvkun-ai) ↗</a></li>
+              <li><button type="button" data-open-eris>Trò chuyện với Eris (Live2D)</button></li>
+              <li><button type="button" data-enter-memory="museum">Enter Memory World</button></li>
+              <li><button type="button" data-inspect-memory="author">Xem trang hồ sơ chi tiết</button></li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div class="ed-footer-bottom">
+        <span>© 2026 Cao Nguyễn Yên Hoà · GTVK</span>
+        <span>EDITORIAL PORTFOLIO &amp; WHITE SPACE MEMORY WORLD</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- HƯỚNG B: ART-GAME MEMORY WORLD (KHI BẤM ENTER MEMORY WORLD) -->
+  <main class="game-shell" id="gameShell" hidden>
     <section class="game-frame" aria-label="Memory World, thế giới tương tác của GTVK">
       <canvas id="gameCanvas" width="960" height="540">
-        Trinh duyet cua ban khong ho tro canvas.
+        Trình duyệt của bạn không hỗ trợ canvas.
       </canvas>
 
       <div class="site-mark" aria-hidden="true">
@@ -22,9 +286,13 @@
       </div>
 
       <div class="quick-dock" id="quickDock" aria-label="Lối tắt nhanh">
+        <button type="button" class="quick-back" data-exit-memory>← PORTFOLIO</button>
         <button type="button" data-quick="author">HỒ SƠ</button>
         <button type="button" data-quick="archive">DỰ ÁN</button>
-        <button type="button" data-quick="eris" class="quick-eris">HỎI ERIS</button>
+        <button type="button" data-quick="eris" class="quick-eris">
+          <span class="ed-status-dot" aria-hidden="true"></span>
+          HỎI ERIS
+        </button>
       </div>
 
       <div class="world-readout" id="worldReadout" hidden>
@@ -57,47 +325,6 @@
         <p id="messageText"></p>
       </div>
 
-      <!-- Panel giới thiệu nằm trên game: chỉ mở khi người chơi chủ động nhấn E gần một ký ức. -->
-      <div class="memory-overlay" id="memoryOverlay" hidden role="presentation">
-        <section class="memory-panel" role="dialog" aria-modal="true" aria-label="Trang ký ức" aria-describedby="memoryPanelCaption">
-          <header class="memory-panel-header">
-            <span id="memoryPanelCaption">GTVK / MEMORY ARCHIVE</span>
-            <button type="button" class="memory-close" data-memory-close aria-label="Đóng trang ký ức">×</button>
-          </header>
-          <div class="memory-panel-scroll" data-memory-content></div>
-        </section>
-      </div>
-
-      <form class="eris-terminal" id="erisTerminal" hidden>
-        <header>
-          <span id="erisEmotionBadge">ERIS // CALM</span>
-          <div class="eris-header-actions">
-            <button type="button" id="toggleVoice" aria-label="Bật hoặc tắt giọng nói Eris" title="Giọng nói tiếng Việt (ElevenLabs)">🔊</button>
-            <button type="button" id="closeTerminal" aria-label="Close terminal">×</button>
-          </div>
-        </header>
-        <div class="eris-terminal-body">
-          <div class="eris-live2d-stage">
-            <canvas id="erisLive2dCanvas" width="250" height="330" aria-label="Eris Live2D model"></canvas>
-            <span class="eris-live2d-status" id="erisLive2dStatus">Đang kết nối…</span>
-          </div>
-          <div class="eris-chat-pane">
-            <div class="terminal-log" id="terminalLog">
-              <p><strong>Eris</strong>: Chào bạn. Tôi là Eris — cứ hỏi bất cứ gì về Cao Nguyễn Yên Hoà, ANIMA hay căn phòng này nhé.</p>
-            </div>
-            <div class="eris-quick-chips" id="erisQuickChips">
-              <button type="button" data-prompt="Cao Nguyễn Yên Hoà là ai và mạnh về mảng gì?">Hoà là ai?</button>
-              <button type="button" data-prompt="Kể cho tôi nghe về đồ án game ANIMA đi">Kể về ANIMA</button>
-              <button type="button" data-prompt="Kiến trúc của chính bạn (Eris) có gì đặc biệt?">Kiến trúc Eris</button>
-            </div>
-            <label>
-              <span>&gt;</span>
-              <input id="terminalInput" autocomplete="off" placeholder="nhắn gì đó cho Eris..." />
-            </label>
-          </div>
-        </div>
-      </form>
-
       <div class="mobile-controls" aria-label="Touch controls">
         <div class="dpad">
           <button type="button" data-move="up" aria-label="Move up">▲</button>
@@ -110,6 +337,54 @@
     </section>
   </main>
 
-  <script type="module" src="script.js?v=20261216d"></script>
+  <!-- SHARED OVERLAY: MEMORY ARCHIVE / PROJECT DETAIL PANEL -->
+  <div class="memory-overlay" id="memoryOverlay" hidden role="presentation">
+    <section class="memory-panel" role="dialog" aria-modal="true" aria-label="Trang ký ức" aria-describedby="memoryPanelCaption">
+      <header class="memory-panel-header">
+        <span id="memoryPanelCaption">GTVK / MEMORY ARCHIVE</span>
+        <button type="button" class="memory-close" data-memory-close aria-label="Đóng trang ký ức">×</button>
+      </header>
+      <div class="memory-panel-scroll" data-memory-content></div>
+    </section>
+  </div>
+
+  <!-- SHARED OVERLAY: ERIS LIVE2D + VOICE STUDIO (EDITORIAL OBSIDIAN THEME) -->
+  <div class="eris-backdrop" id="erisBackdrop" hidden>
+    <form class="eris-terminal" id="erisTerminal" hidden>
+      <header>
+        <div class="eris-header-title">
+          <span class="ed-status-dot" aria-hidden="true"></span>
+          <span id="erisEmotionBadge">ERIS // CALM</span>
+        </div>
+        <div class="eris-header-actions">
+          <button type="button" id="toggleVoice" aria-label="Bật hoặc tắt giọng nói Eris" title="Giọng nói tiếng Việt (ElevenLabs)">🔊</button>
+          <button type="button" id="closeTerminal" aria-label="Đóng cửa sổ Eris">×</button>
+        </div>
+      </header>
+      <div class="eris-terminal-body">
+        <div class="eris-live2d-stage">
+          <canvas id="erisLive2dCanvas" width="260" height="360" aria-label="Eris Live2D model"></canvas>
+          <span class="eris-live2d-status" id="erisLive2dStatus">Đang kết nối…</span>
+        </div>
+        <div class="eris-chat-pane">
+          <div class="terminal-log" id="terminalLog">
+            <p data-kind="eris"><strong>Eris</strong>Chào bạn. Tôi là Eris — cứ hỏi bất cứ gì về Cao Nguyễn Yên Hoà, ANIMA, Ashes hay kiến trúc của chính tôi nhé.</p>
+          </div>
+          <div class="eris-quick-chips" id="erisQuickChips">
+            <button type="button" data-prompt="Cao Nguyễn Yên Hoà là ai và mạnh về mảng gì?">Hoà là ai?</button>
+            <button type="button" data-prompt="Kể cho tôi nghe về đồ án game ANIMA đi">Kể về ANIMA</button>
+            <button type="button" data-prompt="Kiến trúc của chính bạn (Eris) có gì đặc biệt?">Kiến trúc Eris</button>
+          </div>
+          <label class="eris-input-bar">
+            <span class="eris-input-caret" aria-hidden="true">›</span>
+            <input id="terminalInput" autocomplete="off" placeholder="Nhắn gì đó cho Eris…" />
+            <button type="submit" class="eris-send-btn" aria-label="Gửi tin nhắn">Gửi</button>
+          </label>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <script type="module" src="script.js?v=20261216e"></script>
 </body>
 </html>
