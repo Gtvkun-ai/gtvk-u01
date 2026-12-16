@@ -46,9 +46,11 @@ export function createErisLiveTerminal({
   const base = (window.ERIS_WEB_API_BASE || apiBase || DEFAULT_API_BASE).replace(/\/+$/, '');
   const modelUrl = `${base}/live2d/eris_witch/eris_witch.model3.json`;
   const chatUrl = `${base}/api/chat`;
+  const flushMemoryUrl = `${base}/api/memory/flush`;
   const ttsUrl = `${base}/api/tts`;
   const warmupUrl = `${base}/api/tts/warmup`;
   let warmedUp = false;
+  let hasUnsavedTurns = false;
 
   let pixiApp = null;
   let live2dModel = null;
@@ -62,7 +64,7 @@ export function createErisLiveTerminal({
   let currentAudio = null;
   let mouthOpenTarget = 0;
   let mouthOpenCur = 0;
-  let sessionId = sessionStorage.getItem('eris_web_session_id') || '';
+  let sessionId = localStorage.getItem('eris_web_session_id') || sessionStorage.getItem('eris_web_session_id') || '';
 
   function stopAudio() {
     if (currentAudio) {
@@ -338,8 +340,9 @@ export function createErisLiveTerminal({
       const data = await requestChat(text);
       if (data.session_id) {
         sessionId = data.session_id;
-        sessionStorage.setItem('eris_web_session_id', sessionId);
+        localStorage.setItem('eris_web_session_id', sessionId);
       }
+      hasUnsavedTurns = true;
       thinkingEl.remove();
       appendLine('Eris', data.say, 'eris');
       applyExpression(data.emotion || 'calm');
@@ -407,7 +410,35 @@ export function createErisLiveTerminal({
     }
   }
 
+  function flushVisitorMemory() {
+    if (!hasUnsavedTurns || !sessionId) return;
+    hasUnsavedTurns = false;
+    const payload = JSON.stringify({ session_id: sessionId });
+    try {
+      if (navigator.sendBeacon) {
+        navigator.sendBeacon(flushMemoryUrl, new Blob([payload], { type: 'text/plain;charset=UTF-8' }));
+        return;
+      }
+    } catch {
+      // Fall through to keepalive fetch
+    }
+    fetch(flushMemoryUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: payload,
+      keepalive: true,
+    }).catch(() => {});
+  }
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('pagehide', flushVisitorMemory);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flushVisitorMemory();
+    });
+  }
+
   function close() {
+    flushVisitorMemory();
     stopAudio();
     terminal.classList.remove('is-keyboard-open');
     terminal.hidden = true;
