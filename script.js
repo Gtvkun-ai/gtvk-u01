@@ -117,7 +117,7 @@ function updatePresentation(state, world, transitioning = false) {
       : 'Living archive / prototype chamber';
   }
 
-  interactionPrompt.hidden = !near || transitioning || memoryPanel.isOpen;
+  interactionPrompt.hidden = !near || transitioning || memoryPanel.isOpen || !terminal.hidden;
   if (near) interactionName.textContent = formatInteractionLabel(near);
 
   discoveryHint.hidden = transitioning || memoryPanel.isOpen || !(inMuseum && state.elapsed < 7 && !near);

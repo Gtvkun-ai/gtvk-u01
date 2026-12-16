@@ -123,11 +123,11 @@ export function createErisLiveTerminal({
         autoInteract: false,
       });
 
-      // Fit upper-body witch silhouette nicely into the stage frame
-      const scale = Math.min((w * 1.45) / model.width, (h * 1.45) / model.height);
+      // Fit upper-body witch silhouette cleanly into the stage frame (portrait framing)
+      const scale = Math.min((w * 1.72) / model.width, (h * 1.62) / model.height);
       model.scale.set(scale);
-      model.anchor.set(0.5, 0.14);
-      model.position.set(w * 0.5, h * 0.08);
+      model.anchor.set(0.5, 0.12);
+      model.position.set(w * 0.5, h * 0.05);
       pixiApp.stage.addChild(model);
 
       live2dModel = model;
@@ -135,14 +135,33 @@ export function createErisLiveTerminal({
       setStatus('');
       applyExpression('calm');
 
-      // Gentle cursor eye/head tracking inside the terminal
+      // Soft, clamped cursor gaze tracking (prevents twitchy/hyper-sensitive head snapping)
+      let targetX = w * 0.5;
+      let targetY = h * 0.42;
+      let curX = targetX;
+      let curY = targetY;
+
       terminal.addEventListener('pointermove', (ev) => {
         if (!live2dModel || terminal.hidden) return;
-        const rect = live2dCanvas.getBoundingClientRect();
-        const x = ev.clientX - rect.left;
-        const y = ev.clientY - rect.top;
+        const rect = terminal.getBoundingClientRect();
+        const nx = Math.max(-1, Math.min(1, ((ev.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1));
+        const ny = Math.max(-1, Math.min(1, ((ev.clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1));
+        // Gentle ±28% gaze range so Eris looks subtly instead of snapping
+        targetX = w * (0.5 + nx * 0.28);
+        targetY = h * (0.42 + ny * 0.22);
+      });
+
+      terminal.addEventListener('pointerleave', () => {
+        targetX = w * 0.5;
+        targetY = h * 0.42;
+      });
+
+      pixiApp.ticker.add(() => {
+        if (!live2dModel || terminal.hidden) return;
+        curX += (targetX - curX) * 0.08;
+        curY += (targetY - curY) * 0.08;
         try {
-          live2dModel.focus(x, y);
+          live2dModel.focus(curX, curY);
         } catch {
           // Safe ignore
         }
