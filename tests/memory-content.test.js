@@ -17,7 +17,7 @@ function fakeCanvas() {
 
 test('cửa Ashes/Eris, bảng tin và khung tác giả đều ánh xạ vào nội dung có thật', () => {
   const items = [...museum.exits, ...museum.props];
-  assert.equal(items.length, 4);
+  assert.equal(items.length, 5);
   for (const item of items) {
     const content = getContentForTarget(item);
     assert.ok(content, `${item.id} phải có nội dung`);
@@ -86,12 +86,12 @@ test('bước gần cửa, E chỉ mở trang giới thiệu; CTA sau đó mới
   }
 });
 
-test('tương tác với profile và journal là trang ký ức, không phải chuyển thế giới', () => {
+test('tương tác với profile, journal và archive mở nội dung, không chuyển thế giới', () => {
   for (const item of museum.props) {
     const state = createInitialState();
     state.player.x = item.x;
     state.player.y = item.y;
     assert.equal(nearestInteractable(state)?.id, item.id);
-    assert.ok(['profile', 'journal'].includes(getContentForTarget(item)?.type));
+    assert.ok(['profile', 'journal', 'archive'].includes(getContentForTarget(item)?.type));
   }
 });

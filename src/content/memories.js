@@ -4,6 +4,10 @@
 export const MEMORIES = {
   ashes: {
     id: 'ashes',
+    featured: true,
+    featuredOrder: 1,
+    accent: '#a2b9a7',
+    memoryPreview: 'field',
     type: 'project',
     edition: 'TÁC PHẨM / 01',
     title: 'Ashes of a Dying World',
@@ -22,6 +26,10 @@ export const MEMORIES = {
   },
   eris: {
     id: 'eris',
+    featured: true,
+    featuredOrder: 2,
+    accent: '#b3b0cc',
+    memoryPreview: 'constellation',
     type: 'project',
     edition: 'THỬ NGHIỆM / 02',
     title: 'Eris',
@@ -40,7 +48,8 @@ export const MEMORIES = {
   },
 };
 
-// Khi thêm dự án, thêm bản ghi ở đây và một item có memoryId tương ứng trong WORLD_DEFS.
+// Thêm repo mới tại đây: featured=false sẽ tự vào Archive mà KHÔNG cần sửa game-core.
+// Chỉ bật featured=true nếu muốn dự án chiếm một slot cửa chính (tối đa 3 slot).
 export function findMemory(id) {
   return MEMORIES[id] ?? null;
 }

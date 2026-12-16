@@ -1,3 +1,4 @@
+import { buildFeaturedExits, getMemoryReturnSpawn } from './content/featured-layout.js';
 import { markPassedMemoryFootprints, updateMemoryFootprintGuidance } from './worlds/memory-footprints.js';
 
 const PLAYER_SPEED = 148;
@@ -69,38 +70,7 @@ export const WORLD_DEFS = {
     viewScale: 1,
     bounds: { left: 96, top: 96, right: 2304, bottom: 1504 },
     spawn: { x: 1200, y: 1190, facing: 'up' },
-    exits: [
-      {
-        id: 'ashes-door',
-        label: 'ASHES OF A DYING WORLD',
-        x: 1200,
-        y: 840,
-        radius: 60,
-        accent: '#a2b9a7',
-        memoryPreview: 'field',
-        memoryId: 'ashes',
-        action: {
-          type: 'enter-world',
-          targetWorld: 'ashes',
-          targetSpawn: { x: 336, y: 1320, facing: 'down' },
-        },
-      },
-      {
-        id: 'eris-door',
-        label: 'ERIS',
-        x: 1640,
-        y: 1180,
-        radius: 60,
-        accent: '#b3b0cc',
-        memoryPreview: 'constellation',
-        memoryId: 'eris',
-        action: {
-          type: 'enter-world',
-          targetWorld: 'eris',
-          targetSpawn: { x: 92, y: 278, facing: 'right' },
-        },
-      },
-    ],
+    exits: buildFeaturedExits(),
     props: [
       {
         id: 'memory-bulletin',
@@ -125,6 +95,16 @@ export const WORLD_DEFS = {
         radius: 56,
         action: { type: 'notice', message: 'Một mảnh ký ức về người tạo nên nơi này.' },
       },
+      {
+        id: 'memory-archive',
+        kind: 'archive',
+        memoryId: 'archive',
+        label: 'KHO LƯU TRỮ',
+        x: 1200,
+        y: 1410,
+        radius: 62,
+        action: { type: 'notice', message: 'Những tác phẩm không cần một cánh cửa riêng.' },
+      },
     ],
   },
   ashes: {
@@ -147,7 +127,7 @@ export const WORLD_DEFS = {
           type: 'enter-world',
           targetWorld: 'museum',
           // Đứng cách cửa một đoạn để không vô tình tương tác trở lại ngay.
-          targetSpawn: { x: 1200, y: 932, facing: 'down' },
+          targetSpawn: getMemoryReturnSpawn('ashes'),
         },
       },
     ],
@@ -194,7 +174,7 @@ export const WORLD_DEFS = {
         action: {
           type: 'enter-world',
           targetWorld: 'museum',
-          targetSpawn: { x: 1540, y: 1180, facing: 'left' },
+          targetSpawn: getMemoryReturnSpawn('eris'),
         },
       },
     ],

@@ -64,16 +64,24 @@
 
       <form class="eris-terminal" id="erisTerminal" hidden>
         <header>
-          <span>TALK TO ERIS</span>
-          <button type="button" id="closeTerminal" aria-label="Close terminal">x</button>
+          <span id="erisEmotionBadge">ERIS // CALM</span>
+          <button type="button" id="closeTerminal" aria-label="Close terminal">×</button>
         </header>
-        <div class="terminal-log" id="terminalLog">
-          <p><strong>Eris con</strong>: I am only a small door-world for now.</p>
+        <div class="eris-terminal-body">
+          <div class="eris-live2d-stage">
+            <canvas id="erisLive2dCanvas" width="250" height="330" aria-label="Eris Live2D model"></canvas>
+            <span class="eris-live2d-status" id="erisLive2dStatus">Đang kết nối…</span>
+          </div>
+          <div class="eris-chat-pane">
+            <div class="terminal-log" id="terminalLog">
+              <p><strong>Eris</strong>: Chào bạn. Tôi là Eris — cứ hỏi bất cứ gì về Gtvkun, ANIMA hay căn phòng này nhé.</p>
+            </div>
+            <label>
+              <span>&gt;</span>
+              <input id="terminalInput" autocomplete="off" placeholder="nhắn gì đó cho Eris..." />
+            </label>
+          </div>
         </div>
-        <label>
-          <span>&gt;</span>
-          <input id="terminalInput" autocomplete="off" placeholder="ask the child world..." />
-        </label>
       </form>
 
       <div class="mobile-controls" aria-label="Touch controls">

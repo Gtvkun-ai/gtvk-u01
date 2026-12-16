@@ -51,7 +51,8 @@ test('quay sang phải/trái chỉ hiện dấu dẫn về đúng nơi có nội
   updateMemoryFootprintGuidance(museum, state, { x: -1, y: 0 });
   assert.ok(getVisibleMemoryFootprints(museum, state).every((step) => step.routeId === 'memory-bulletin'));
   updateMemoryFootprintGuidance(museum, state, { x: 0, y: 1 });
-  assert.equal(getVisibleMemoryFootprints(museum, state).length, 0);
+  assert.ok(getVisibleMemoryFootprints(museum, state).every((step) => step.routeId === 'memory-archive'));
+  assert.ok(getVisibleMemoryFootprints(museum, state).length > 0);
 });
 
 test('dấu chân tan dần khi Hyou bước qua và không tái sinh khi quay lại', () => {

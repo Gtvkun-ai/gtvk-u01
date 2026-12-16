@@ -297,17 +297,25 @@ body:not([data-world="museum"]) .message-plaque {
   position: absolute;
   z-index: 10;
   left: 50%;
-  bottom: 62px;
-  width: min(560px, calc(100% - 28px));
-  border: 1px solid rgba(82, 215, 208, 0.9);
-  background: rgba(10, 18, 18, 0.94);
+  top: 50%;
+  width: min(760px, calc(100% - 24px));
+  max-height: calc(100% - 28px);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(82, 215, 208, 0.85);
+  background: rgba(10, 16, 20, 0.94);
   color: #e9fffc;
-  transform: translateX(-50%);
-  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.34);
+  transform: translate(-50%, -50%);
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(8px);
+}
+
+.eris-terminal[hidden] {
+  display: none;
 }
 
 .eris-terminal header {
-  min-height: 40px;
+  min-height: 38px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -324,19 +332,66 @@ body:not([data-world="museum"]) .message-plaque {
   border: 0;
   background: transparent;
   color: inherit;
+  font-size: 1.1rem;
   cursor: pointer;
 }
 
+.eris-terminal-body {
+  display: grid;
+  grid-template-columns: 240px 1fr;
+  min-height: 330px;
+  max-height: 410px;
+}
+
+.eris-live2d-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-right: 1px solid rgba(82, 215, 208, 0.22);
+  background: radial-gradient(circle at 50% 35%, rgba(82, 215, 208, 0.16), rgba(8, 12, 18, 0.92) 72%);
+  overflow: hidden;
+}
+
+#erisLive2dCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: pointer;
+}
+
+.eris-live2d-status {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  font-size: 0.74rem;
+  text-align: center;
+  color: rgba(233, 255, 252, 0.8);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.eris-chat-pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
 .terminal-log {
-  max-height: 170px;
+  flex: 1 1 auto;
   overflow: auto;
-  padding: 12px;
-  font-size: 0.92rem;
+  padding: 12px 14px;
+  font-size: 0.9rem;
   line-height: 1.55;
 }
 
 .terminal-log p {
-  margin: 0 0 8px;
+  margin: 0 0 9px;
+}
+
+.terminal-log p[data-kind="thinking"] {
+  opacity: 0.68;
+  font-style: italic;
 }
 
 .eris-terminal label {
@@ -355,6 +410,17 @@ body:not([data-world="museum"]) .message-plaque {
   background: transparent;
   color: #e9fffc;
   outline: 0;
+}
+
+@media (max-width: 640px) {
+  .eris-terminal-body {
+    grid-template-columns: 1fr;
+    grid-template-rows: 190px 1fr;
+  }
+  .eris-live2d-stage {
+    border-right: 0;
+    border-bottom: 1px solid rgba(82, 215, 208, 0.22);
+  }
 }
 
 .mobile-controls {
@@ -584,4 +650,37 @@ body:not([data-world="museum"]) .message-plaque {
   .memory-copy { padding: 24px; }
   .journal-sidebar { border-right: 0; border-bottom: 1px solid #e3e4e8; }
   .journal-entries { margin-top: 12px; }
+}
+
+/* v0.6: kho lưu trữ mở từ một vật thể nhỏ. Không đổ toàn bộ repo lên map. */
+.archive-layout { display: grid; grid-template-columns: minmax(260px, .85fr) minmax(0, 1.15fr); min-height: 450px; }
+.archive-sidebar { display: flex; flex-direction: column; min-width: 0; padding: 26px; border-right: 1px solid #e1e3e8; }
+.archive-heading { font-size: 28px; letter-spacing: -.04em; line-height: 1.2; margin: 0 0 6px; }
+.archive-label { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; font-size: 11px; color: #626978; }
+.archive-search, .archive-order { width: 100%; border: 1px solid #d4d7df; background: #fff; padding: 11px; border-radius: 0; color: #333945; font: inherit; font-size: 12px; }
+.archive-search:focus-visible, .archive-order:focus-visible, .archive-filter:focus-visible, .archive-entry:focus-visible { outline: 2px solid #6f809f; outline-offset: 2px; }
+.archive-filters { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 12px; }
+.archive-filter { border: 1px solid #d4d7df; padding: 7px 9px; font-size: 11px; background: #fff; color: #656b77; cursor: pointer; }
+.archive-filter.is-current { background: #353b49; color: #fff; border-color: #353b49; }
+.archive-result-count { font-size: 10px; letter-spacing: .08em; color: #8a8f9b; margin: 16px 0 7px; }
+.archive-entries { display: grid; gap: 3px; }
+.archive-entry { display: flex; flex-direction: column; gap: 5px; border: 0; border-left: 2px solid transparent; background: transparent; padding: 12px; text-align: left; color: #343b48; cursor: pointer; }
+.archive-entry:hover { background: #f0f1f3; }
+.archive-entry.is-current { background: #e9ecf0; border-left-color: #7e8ca7; }
+.archive-entry strong { font-size: 13px; }
+.archive-entry small { color: #838994; line-height: 1.5; font-size: 11px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.archive-empty { font-size: 12px; color: #8b8d98; line-height: 1.8; padding: 20px; }
+.archive-detail { min-width: 0; background: #f9f8f5; }
+.archive-project-detail .memory-art { min-height: 170px; height: 170px; }
+.archive-project-detail .memory-copy { padding: 25px 34px; }
+.archive-project-detail .memory-title { font-size: 26px; }
+.archive-project-detail .memory-summary { font-size: 12px; }
+.archive-detail .journal-paper { padding: 34px; }
+.archive-demo-hint { color: #7d8491; font-size: 11px; margin: 18px 0 0; line-height: 1.6; }
+@media (max-width: 760px) {
+  .archive-layout { grid-template-columns: 1fr; }
+  .archive-sidebar { padding: 20px; border-right: 0; border-bottom: 1px solid #e1e3e8; }
+  .archive-entries { max-height: 230px; overflow: auto; }
+  .archive-project-detail .memory-art { min-height: 135px; height: 135px; }
+  .archive-project-detail .memory-copy { padding: 20px; }
 }

@@ -1,0 +1,235 @@
+/**
+ * Eris Live2D (.moc3) + Live Portfolio Chat controller for GTVK Memory World.
+ * Lazy-loads PixiJS + Live2D Cubism 4 Core on first terminal open so the main
+ * 2D pixel-art world boots instantaneously.
+ */
+
+const DEFAULT_API_BASE = 'https://85-211-252-197.sslip.io';
+const CUBISM_CORE_CDN = 'https://cubism.live2d.com/sdk-web/cubismcore/live2dcubismcore.min.js';
+const PIXI_CDN = 'https://cdn.jsdelivr.net/npm/pixi.js@6.5.10/dist/browser/pixi.min.js';
+const PIXI_LIVE2D_CDN = 'https://cdn.jsdelivr.net/npm/pixi-live2d-display@0.4.0/dist/cubism4.min.js';
+
+function loadScriptOnce(src) {
+  return new Promise((resolve, reject) => {
+    const existing = document.querySelector(`script[src="${src}"]`);
+    if (existing) {
+      if (existing.dataset.loaded === 'true') return resolve();
+      existing.addEventListener('load', () => resolve(), { once: true });
+      existing.addEventListener('error', () => reject(new Error(`Failed to load ${src}`)), { once: true });
+      return;
+    }
+    const s = document.createElement('script');
+    s.src = src;
+    s.async = true;
+    s.crossOrigin = 'anonymous';
+    s.addEventListener('load', () => {
+      s.dataset.loaded = 'true';
+      resolve();
+    }, { once: true });
+    s.addEventListener('error', () => reject(new Error(`Failed to load ${src}`)), { once: true });
+    document.head.append(s);
+  });
+}
+
+export function createErisLiveTerminal({
+  terminal,
+  terminalLog,
+  terminalInput,
+  live2dCanvas,
+  live2dStatus,
+  emotionBadge,
+  fallbackReply,
+  apiBase = DEFAULT_API_BASE,
+}) {
+  const base = (window.ERIS_WEB_API_BASE || apiBase || DEFAULT_API_BASE).replace(/\/+$/, '');
+  const modelUrl = `${base}/live2d/eris_witch/eris_witch.model3.json`;
+  const chatUrl = `${base}/api/chat`;
+
+  let pixiApp = null;
+  let live2dModel = null;
+  let live2dLoading = false;
+  let live2dReady = false;
+  let sending = false;
+  let sessionId = sessionStorage.getItem('eris_web_session_id') || '';
+
+  function setStatus(text, isError = false) {
+    if (!live2dStatus) return;
+    live2dStatus.textContent = text;
+    live2dStatus.hidden = !text;
+    live2dStatus.dataset.error = isError ? 'true' : 'false';
+  }
+
+  function setEmotionBadge(emotion) {
+    if (!emotionBadge) return;
+    emotionBadge.textContent = `ERIS // ${(emotion || 'calm').toUpperCase()}`;
+  }
+
+  function applyExpression(emotion) {
+    setEmotionBadge(emotion);
+    if (!live2dModel) return;
+    try {
+      live2dModel.expression(emotion || 'calm');
+    } catch {
+      try {
+        live2dModel.expression('calm');
+      } catch {
+        // Ignore if expression file is not registered
+      }
+    }
+  }
+
+  function appendLine(speaker, text, kind = '') {
+    const p = document.createElement('p');
+    if (kind) p.dataset.kind = kind;
+    const strong = document.createElement('strong');
+    strong.textContent = `${speaker}: `;
+    p.append(strong, document.createTextNode(text));
+    terminalLog.append(p);
+    terminalLog.scrollTop = terminalLog.scrollHeight;
+    return p;
+  }
+
+  async function ensureLive2D() {
+    if (live2dReady || live2dLoading || !live2dCanvas) return;
+    live2dLoading = true;
+    setStatus('Đang triệu hồi Eris Live2D...');
+
+    try {
+      await loadScriptOnce(CUBISM_CORE_CDN);
+      await loadScriptOnce(PIXI_CDN);
+      await loadScriptOnce(PIXI_LIVE2D_CDN);
+
+      const PIXI = window.PIXI;
+      if (!PIXI || !PIXI.live2d || !PIXI.live2d.Live2DModel) {
+        throw new Error('Live2D runtime chưa sẵn sàng');
+      }
+
+      const stageEl = live2dCanvas.parentElement;
+      const w = Math.max(220, stageEl?.clientWidth || 250);
+      const h = Math.max(280, stageEl?.clientHeight || 330);
+
+      pixiApp = new PIXI.Application({
+        view: live2dCanvas,
+        width: w,
+        height: h,
+        transparent: true,
+        backgroundAlpha: 0,
+        antialias: true,
+        autoDensity: true,
+        resolution: Math.min(window.devicePixelRatio || 1, 2),
+      });
+
+      const model = await PIXI.live2d.Live2DModel.from(modelUrl, {
+        autoInteract: false,
+      });
+
+      // Fit upper-body witch silhouette nicely into the stage frame
+      const scale = Math.min((w * 1.45) / model.width, (h * 1.45) / model.height);
+      model.scale.set(scale);
+      model.anchor.set(0.5, 0.14);
+      model.position.set(w * 0.5, h * 0.08);
+      pixiApp.stage.addChild(model);
+
+      live2dModel = model;
+      live2dReady = true;
+      setStatus('');
+      applyExpression('calm');
+
+      // Gentle cursor eye/head tracking inside the terminal
+      terminal.addEventListener('pointermove', (ev) => {
+        if (!live2dModel || terminal.hidden) return;
+        const rect = live2dCanvas.getBoundingClientRect();
+        const x = ev.clientX - rect.left;
+        const y = ev.clientY - rect.top;
+        try {
+          live2dModel.focus(x, y);
+        } catch {
+          // Safe ignore
+        }
+      });
+
+      // Clicking Eris triggers a cute live expression/motion
+      live2dCanvas.addEventListener('click', () => {
+        if (!live2dModel) return;
+        const reactions = ['curious', 'teehee', 'blush_affection', 'warm'];
+        const pick = reactions[Math.floor(Math.random() * reactions.length)];
+        applyExpression(pick);
+        try {
+          live2dModel.motion('ErisGesture');
+        } catch {
+          // Optional motion group
+        }
+      });
+    } catch (err) {
+      setStatus('Live2D tạm ngoại tuyến (vẫn chat bình thường).', true);
+      // eslint-disable-next-line no-console
+      console.warn('[Eris Live2D]', err);
+    } finally {
+      live2dLoading = false;
+    }
+  }
+
+  async function sendMessage(text) {
+    if (sending) return;
+    sending = true;
+    terminalInput.disabled = true;
+    appendLine('You', text, 'user');
+    applyExpression('curious');
+    const thinkingEl = appendLine('Eris', 'đang nghĩ…', 'thinking');
+
+    try {
+      const resp = await fetch(chatUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          message: text,
+          session_id: sessionId || undefined,
+        }),
+      });
+      const data = await resp.json().catch(() => ({}));
+      if (!resp.ok || !data.say) {
+        throw new Error(data.detail || `HTTP ${resp.status}`);
+      }
+      if (data.session_id) {
+        sessionId = data.session_id;
+        sessionStorage.setItem('eris_web_session_id', sessionId);
+      }
+      thinkingEl.remove();
+      appendLine('Eris', data.say, 'eris');
+      applyExpression(data.emotion || 'calm');
+    } catch (err) {
+      thinkingEl.remove();
+      const localText = typeof fallbackReply === 'function'
+        ? fallbackReply(text)
+        : 'Tín hiệu về máy chủ hơi chập chờn, bạn thử lại sau vài giây nhé.';
+      appendLine('Eris (offline)', localText, 'eris');
+      applyExpression('lazy_deadpan');
+      // eslint-disable-next-line no-console
+      console.warn('[Eris Web API]', err);
+    } finally {
+      sending = false;
+      terminalInput.disabled = false;
+      terminalInput.focus();
+    }
+  }
+
+  function open() {
+    terminal.hidden = false;
+    ensureLive2D();
+    terminalInput.focus();
+  }
+
+  function close() {
+    terminal.hidden = true;
+  }
+
+  terminal.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const value = terminalInput.value.trim();
+    if (!value) return;
+    terminalInput.value = '';
+    sendMessage(value);
+  });
+
+  return { open, close, applyExpression };
+}

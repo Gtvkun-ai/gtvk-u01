@@ -1,5 +1,8 @@
+import { getMemoryArtSources } from './memory-art.js';
+
 // Danh sách asset browser dùng chung. Giữ ở runtime để world renderer chỉ nhận asset đã load.
 export const ASSET_SOURCES = {
+  ...getMemoryArtSources(), // v0.7: các PNG pixel art thật của White Space
   hyou: 'assets/ashes/hyou-walk.png',
   hyouDiag: 'assets/ashes/hyou-walk-diagonal.png',
   field: 'assets/ashes/field-01.png',

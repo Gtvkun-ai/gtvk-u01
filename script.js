@@ -1,5 +1,7 @@
 import { getContentForTarget } from './src/content/catalog.js';
 import { createMemoryPanel } from './src/runtime/memory-panel.js';
+import { startAutoUpdateWatcher } from './src/runtime/auto-update.js';
+import { createErisLiveTerminal } from './src/runtime/eris-live2d-terminal.js';
 import { erisReply, nearestInteractable } from './src/game-core.js';
 import { ASSET_SOURCES, loadAssets } from './src/runtime/assets.js';
 import { createGameRuntime } from './src/runtime/game-runtime.js';
@@ -23,6 +25,9 @@ const terminal = document.querySelector('#erisTerminal');
 const terminalLog = document.querySelector('#terminalLog');
 const terminalInput = document.querySelector('#terminalInput');
 const closeTerminal = document.querySelector('#closeTerminal');
+const live2dCanvas = document.querySelector('#erisLive2dCanvas');
+const live2dStatus = document.querySelector('#erisLive2dStatus');
+const emotionBadge = document.querySelector('#erisEmotionBadge');
 const mobileInteract = document.querySelector('#mobileInteract');
 const memoryOverlay = document.querySelector('#memoryOverlay');
 
@@ -79,21 +84,23 @@ runtime = createGameRuntime({
   },
 });
 
-terminal.addEventListener('submit', (event) => {
-  event.preventDefault();
-  const value = terminalInput.value.trim();
-  if (!value) return;
-  terminalSay('You', value);
-  terminalSay('Eris con', erisReply(value));
-  terminalInput.value = '';
+const erisTerminal = createErisLiveTerminal({
+  terminal,
+  terminalLog,
+  terminalInput,
+  live2dCanvas,
+  live2dStatus,
+  emotionBadge,
+  fallbackReply: erisReply,
 });
 
 closeTerminal.addEventListener('click', () => {
-  terminal.hidden = true;
+  erisTerminal.close();
 });
 
 document.body.classList.add('game-ready');
 runtime.start();
+startAutoUpdateWatcher({ isBusy: () => !terminal.hidden });
 
 function updatePresentation(state, world, transitioning = false) {
   const near = nearestInteractable(state);
@@ -136,16 +143,6 @@ function formatInteractionLabel(target) {
 
 function handleInteractionEvent(event) {
   if (event.type === 'eris-terminal') {
-    terminal.hidden = false;
-    terminalInput.focus();
+    erisTerminal.open();
   }
-}
-
-function terminalSay(speaker, text) {
-  const p = document.createElement('p');
-  const strong = document.createElement('strong');
-  strong.textContent = `${speaker}: `;
-  p.append(strong, document.createTextNode(text));
-  terminalLog.append(p);
-  terminalLog.scrollTop = terminalLog.scrollHeight;
 }

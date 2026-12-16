@@ -1,10 +1,11 @@
+import { drawMemoryArt, MEMORY_ART } from '../runtime/memory-art.js';
 import { getVisibleMemoryFootprints } from './memory-footprints.js';
 import { nearestInteractable } from '../game-core.js';
 import { drawLabel, drawPlayer } from '../runtime/shared-render.js';
 
-// WHITE SPACE v0.4 — "ít hình ảnh, nhiều khoảnh khắc".
-// Không vẽ sàn, không thêm kiến trúc giả. Tất cả đều dựng bằng Canvas,
-// dễ thay bằng art pixel sau này, nhưng tọa độ/tương tác vẫn do dữ liệu world quản lý.
+// WHITE SPACE v0.7 — "trống là nền, ký ức là điểm màu".
+// Vật thể dùng pixel sprite thật. Không tilemap/tường: mọi khoảng trắng được giữ nguyên.
+// Nếu sprite chưa tải, fallback Canvas vẫn giữ được tương tác thay vì làm game trắng trơn.
 const REVEAL_NEAR = 130;
 const REVEAL_FAR = 420;
 const RIPPLES_LAST = 1.25;
@@ -42,7 +43,7 @@ export function renderMuseum({ ctx, world, state, assets, moving, animationFrame
 
   drawQuietAtmosphere(ctx, state);
   // Dấu chân ở dưới nhân vật, thưa và có nhịp lệch tự nhiên.
-  for (const step of getVisibleMemoryFootprints(world, state)) drawMemoryFootprint(ctx, step, state.elapsed);
+  for (const step of getVisibleMemoryFootprints(world, state)) drawMemoryFootprint(ctx, step, state.elapsed, assets);
   // "Khung hồi ức khuyết": motif riêng cho world, không phải bóng đèn của OMORI.
   // Motif khung ký ức giờ thuộc một object giới thiệu tác giả, không còn đè lên Hyou.
 
@@ -50,11 +51,22 @@ export function renderMuseum({ ctx, world, state, assets, moving, animationFrame
     if (item.opacity <= 0) continue;
     ctx.save();
     ctx.globalAlpha = item.opacity;
-    if (item.action?.type === 'enter-world') drawMemoryDoor(ctx, item, state.elapsed);
-    else if (item.kind === 'bulletin') drawBulletin(ctx, item, state.elapsed);
-    else if (item.kind === 'profile') {
-      drawMemoryRelic(ctx, item.x, item.y - 12, state.elapsed, state.player);
-      if (item.showLabel) drawLabel(ctx, item.label, item.x, item.y - 55, '#494c5b');
+    // Với cửa, vầng sáng nhẹ nằm bên dưới sprite, không làm nhòe pixel của nó.
+    if (item.kind === 'memory-door' && assets?.[item.memoryPreview === 'field' ? 'doorField' : item.memoryPreview === 'constellation' ? 'doorConstellation' : 'doorPlain']) drawDoorHalo(ctx, item, state.elapsed);
+    const hasArt = drawMemoryArt(ctx, item, assets, state.elapsed);
+    if (!hasArt) {
+      // Fallback cho lúc asset chưa tải hoặc một test cung cấp canvas mock.
+      if (item.kind === 'memory-door') drawMemoryDoor(ctx, item, state.elapsed);
+      else if (item.kind === 'bulletin') drawBulletin(ctx, item, state.elapsed);
+      else if (item.kind === 'archive') drawMemoryArchive(ctx, item, state.elapsed);
+      else if (item.kind === 'profile') drawMemoryRelic(ctx, item.x, item.y - 12, state.elapsed, state.player);
+    }
+    if (hasArt && item.showLabel) {
+      const key = item.kind === 'memory-door' ? 'doorPlain' : item.kind;
+      const height = MEMORY_ART[key]?.height ?? 64;
+      drawLabel(ctx, item.label, item.x, item.y - height - 15, '#4e5164');
+    } else if (!hasArt && item.kind === 'profile' && item.showLabel) {
+      drawLabel(ctx, item.label, item.x, item.y - 55, '#494c5b');
     }
     ctx.restore();
     drawMemoryAwakening(ctx, item, state.elapsed);
@@ -68,6 +80,38 @@ export function renderMuseum({ ctx, world, state, assets, moving, animationFrame
     ctx.fillStyle = `rgba(250,250,249,${1 - smoothstep(state.elapsed / 1.1)})`;
     ctx.fillRect(0, 0, world.width, world.height);
   }
+}
+
+
+function drawDoorHalo(ctx, item, elapsed) {
+  const { x, y, accent = '#aeb9c7' } = item;
+  const breath = .75 + .25 * Math.sin(elapsed * 1.2);
+  const halo = ctx.createRadialGradient(x, y - 32, 9, x, y - 32, 100);
+  halo.addColorStop(0, `${accent}36`);
+  halo.addColorStop(1, `${accent}00`);
+  ctx.save();
+  ctx.globalAlpha *= .65 * breath;
+  ctx.fillStyle = halo;
+  ctx.fillRect(x - 100, y - 132, 200, 200);
+  ctx.restore();
+}
+
+function drawMemoryArchive(ctx, item, elapsed) {
+  // Một xấp hồ sơ nhỏ, không biến mỗi repo thành một cánh cửa trên map.
+  const { x, y } = item;
+  const lift = Math.round(Math.sin(elapsed * .95) * 1.5);
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y + lift));
+  ctx.fillStyle = '#e7e8eb'; ctx.fillRect(-21, -20, 42, 29);
+  ctx.strokeStyle = item.active ? '#303440' : '#868994';
+  ctx.lineWidth = 2; ctx.strokeRect(-21, -20, 42, 29);
+  ctx.fillStyle = '#fafafa'; ctx.fillRect(-14, -29, 26, 24);
+  ctx.strokeRect(-14, -29, 26, 24);
+  ctx.fillStyle = '#b8bdca';
+  ctx.fillRect(-8, -21, 14, 2); ctx.fillRect(-8, -15, 16, 2); ctx.fillRect(-8, -9, 10, 2);
+  ctx.fillStyle = '#a2a9bc'; ctx.fillRect(13, -13, 3, 4);
+  ctx.restore();
+  if (item.showLabel) drawLabel(ctx, item.label, x, y - 53, '#494c5b');
 }
 
 function drawMemoryRelic(ctx, x, y, elapsed, player) {
@@ -257,7 +301,7 @@ function drawDistanceMist(ctx, x, y) {
   ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
 }
 
-function drawMemoryFootprint(ctx, step, elapsed) {
+function drawMemoryFootprint(ctx, step, elapsed, assets) {
   const x = Math.round(step.x);
   const y = Math.round(step.y);
   const d = step.renderDirection ?? step.direction;
@@ -265,6 +309,14 @@ function drawMemoryFootprint(ctx, step, elapsed) {
   const flicker = 0.85 + .15 * Math.sin(elapsed * 1.9 + x * .14 + y * .07);
   ctx.save();
   ctx.globalAlpha = step.opacity * flicker;
+  if (assets?.footprint && typeof ctx.rotate === 'function') {
+    // Sprite mẫu hướng lên. Quay liên tục theo vector, không ép ngang/dọc 4 hướng.
+    ctx.translate(x, y);
+    ctx.rotate(Math.atan2(d.y, d.x) + Math.PI / 2);
+    ctx.drawImage(assets.footprint, -5, -5, 10, 10);
+    ctx.restore();
+    return;
+  }
   ctx.fillStyle = '#868b9c';
   if (diagonal) {
     const sx = Math.sign(d.x) || 1; const sy = Math.sign(d.y) || -1;
