@@ -297,6 +297,35 @@ export function createErisLiveTerminal({
     }
   }
 
+  async function requestChat(text) {
+    let lastErr;
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const resp = await fetch(chatUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: text,
+            session_id: sessionId || undefined,
+          }),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data.say) {
+          const err = new Error(data.detail || `HTTP ${resp.status}`);
+          err.retryable = resp.status === 429 || resp.status >= 500;
+          throw err;
+        }
+        return data;
+      } catch (err) {
+        lastErr = err;
+        const shouldRetry = attempt === 0 && (err.retryable !== false);
+        if (!shouldRetry) break;
+        await new Promise((r) => setTimeout(r, 900));
+      }
+    }
+    throw lastErr;
+  }
+
   async function sendMessage(text) {
     if (sending) return;
     sending = true;
@@ -306,18 +335,7 @@ export function createErisLiveTerminal({
     const thinkingEl = appendLine('Eris', 'đang nghĩ…', 'thinking');
 
     try {
-      const resp = await fetch(chatUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: text,
-          session_id: sessionId || undefined,
-        }),
-      });
-      const data = await resp.json().catch(() => ({}));
-      if (!resp.ok || !data.say) {
-        throw new Error(data.detail || `HTTP ${resp.status}`);
-      }
+      const data = await requestChat(text);
       if (data.session_id) {
         sessionId = data.session_id;
         sessionStorage.setItem('eris_web_session_id', sessionId);

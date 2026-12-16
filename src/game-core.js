@@ -563,26 +563,27 @@ export function erisReply(message) {
   if (!trimmed) {
     return 'Eris đang nghe đây. Cứ hỏi tôi về Cao Nguyễn Yên Hoà, ANIMA, RELIC, HappyFish Abyss hay kiến trúc của chính tôi nhé.';
   }
-  const q = trimmed.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  if (/(relic|java|spring|backend|kafka|vnpay|microservice)/.test(q)) {
+  const lower = trimmed.toLowerCase();
+  const q = lower.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd');
+  if (/\b(relic|java|spring|backend|kafka|vnpay|microservice)\b/.test(q)) {
     return 'RELIC là dự án backend nặng đô nhất của Hoà: Java 21, Spring Boot 4.1, Spring Modulith, Redis, RabbitMQ, Kafka, VNPay IPN và 150 test chạy thật trên Testcontainers.';
   }
-  if (/(happyfish|abyss|ca|spine|webgl|boids|sinh thai)/.test(q)) {
+  if (/\b(happyfish|abyss|spine|webgl|boids|sinh thai|be ca|loai ca|nuoi ca)\b/.test(q) || /\bcá\b/.test(lower)) {
     return 'HappyFish Abyss là bể sinh thái 2D khắc nghiệt Hoà viết bằng Spine 3.8.99 WebGL chạy thẳng offline trên trình duyệt — có 20 loài cá, O2/NH3, Boids và Utility AI săn mồi đấy.';
   }
-  if (/(brewlite|pwa|nextjs|nestjs|cafe|ca phe)/.test(q)) {
+  if (/\b(brewlite|pwa|nextjs|nestjs|cafe|ca phe)\b/.test(q)) {
     return 'BrewLite là đồ án Công nghệ Phần mềm ở SGU của Hoà: Next.js Mobile-first PWA nối NestJS + PostgreSQL Prisma và đã deploy live trên Vercel.';
   }
-  if (/(anima|terrain|hd-2d|hd2d|shader|whispering)/.test(q)) {
+  if (/\b(anima|terrain|hd-2d|hd2d|shader|whispering)\b/.test(q)) {
     return 'ANIMA là dự án game HD-2D trên Godot 4.7 Forward+ dùng Terrain3D, hơn 9.200 cụm cỏ MultiMesh, 12 GLSL shader và Party Combat AI 2 lớp.';
   }
-  if (/(ashes|tan sinh|hyou|pixel)/.test(q)) {
+  if (/\b(ashes|tan sinh|hyou|pixel)\b/.test(q)) {
     return 'Ashes of a Dying World (Tàn Sinh) là game RPG 2D pixel art bằng Godot C# — bạn có thể bước thẳng qua cánh cửa trong Memory World để điều khiển Hyou chơi thử đấy.';
   }
-  if (/(repo|du an khac|hanh trinh|github|lam gi)/.test(q)) {
+  if (/\b(repo|du an khac|hanh trinh|github|lam gi)\b/.test(q)) {
     return 'Hoà đi qua khá nhiều mảng đấy: game có ANIMA, Ashes, HappyFish Abyss; AI có tôi (Eris) và AbaloneAge ML; còn backend/web có RELIC (Spring Boot 4.1), BrewLite (Next.js/NestJS) và Spring Test Demo.';
   }
-  if (/(hoa|gtvk|ai|tac gia|chu nhan|sgu|sai gon)/.test(q)) {
+  if (/\b(hoa|gtvk|ai|tac gia|chu nhan|sgu|sai gon)\b/.test(q)) {
     return 'Cao Nguyễn Yên Hoà (Gtvkun) là sinh viên CNTT Đại học Sài Gòn. Cậu ấy làm đều tay từ hệ thống phân tán Java/Spring Boot (RELIC), AI Agent/Live2D (Eris) cho tới game Godot (ANIMA, Ashes).';
   }
   return 'Tôi đang ở chế độ dự phòng nên tín hiệu hơi mỏng, nhưng tôi vẫn nhớ khá rõ hành trình của Hoà từ RELIC, BrewLite, HappyFish Abyss đến ANIMA và Ashes. Bạn muốn hỏi sâu về dự án nào?';
