@@ -421,11 +421,27 @@ export function createErisLiveTerminal({
     });
   }
 
+  function autoResizeInput() {
+    if (!terminalInput || terminalInput.tagName !== 'TEXTAREA') return;
+    terminalInput.style.height = 'auto';
+    terminalInput.style.height = `${Math.min(terminalInput.scrollHeight, 120)}px`;
+  }
+
+  terminalInput.addEventListener('input', autoResizeInput);
+
+  terminalInput.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' && !event.shiftKey && !isTouchDevice && !event.isComposing) {
+      event.preventDefault();
+      terminal.requestSubmit();
+    }
+  });
+
   terminal.addEventListener('submit', (event) => {
     event.preventDefault();
     const value = terminalInput.value.trim();
     if (!value) return;
     terminalInput.value = '';
+    autoResizeInput();
     sendMessage(value);
   });
 

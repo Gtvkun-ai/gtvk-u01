@@ -1864,6 +1864,8 @@ body.modal-open {
   border: 1px solid rgba(243, 241, 235, 0.08);
   background: rgba(243, 241, 235, 0.03);
   color: var(--parchment);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .terminal-log p strong {
@@ -1936,17 +1938,24 @@ body.modal-open {
   line-height: 1;
 }
 
-.eris-terminal input {
+.eris-terminal input,
+.eris-terminal textarea {
   width: 100%;
   border: 0;
   padding: 6px 0;
   background: transparent;
   color: var(--parchment);
+  font-family: inherit;
   font-size: 13.5px;
+  line-height: 1.45;
   outline: 0;
+  resize: none;
+  max-height: 120px;
+  overflow-y: auto;
 }
 
-.eris-terminal input::placeholder {
+.eris-terminal input::placeholder,
+.eris-terminal textarea::placeholder {
   color: rgba(243, 241, 235, 0.36);
 }
 
@@ -1968,7 +1977,8 @@ body.modal-open {
 }
 
 .eris-terminal button:focus-visible,
-.eris-terminal input:focus-visible {
+.eris-terminal input:focus-visible,
+.eris-terminal textarea:focus-visible {
   outline: 2px solid var(--moonlight);
   outline-offset: 2px;
 }
@@ -2147,7 +2157,8 @@ body.modal-open {
     min-height: 54px;
   }
 
-  .eris-terminal input {
+  .eris-terminal input,
+  .eris-terminal textarea {
     font-size: 16px;
     padding: 8px 0;
   }
