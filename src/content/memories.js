@@ -125,6 +125,7 @@ export const MEMORIES = {
       alt: 'Bộ sưu tập 20 loài cá Spine WebGL trong HappyFish Abyss',
     },
     links: [
+      { label: 'Chơi trực tiếp · Play WebGL', url: 'https://gtvkun-ai.github.io/happyfish-abyss/game.html' },
       { label: 'GitHub · happyfish-abyss', url: 'https://github.com/Gtvkun-ai/happyfish-abyss' },
     ],
   },
