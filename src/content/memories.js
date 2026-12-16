@@ -155,7 +155,7 @@ export const MEMORIES = {
     featured: false,
     accent: '#7d8a78',
     type: 'project',
-    edition: 'ML / 07',
+    edition: 'CHẶNG 02 / ML',
     title: 'AbaloneAge (TNTT)',
     subtitle: 'Dự đoán tuổi bào ngư từ đặc trưng hình thái bằng Machine Learning.',
     summary: 'Dự án môn Trí Tuệ Nhân Tạo / Machine Learning phân tích dữ liệu sinh học và huấn luyện mô hình hồi quy dự đoán số vòng tuổi (Rings) của bào ngư từ kích thước và khối lượng cơ thể.',
@@ -168,6 +168,28 @@ export const MEMORIES = {
     cover: { kind: 'portrait-placeholder', alt: 'Hồ sơ dự án AbaloneAge ML' },
     links: [
       { label: 'GitHub · TNTT_Repo_Abalone6', url: 'https://github.com/Gtvkun-ai/TNTT_Repo_Abalone6' },
+    ],
+  },
+  origins: {
+    id: 'origins',
+    featured: false,
+    accent: '#9a8f80',
+    type: 'project',
+    edition: 'CHẶNG 01 / KHỞI ĐẦU',
+    title: 'Những Viên Gạch Đầu Tiên',
+    subtitle: 'comic-store · cinema_managerment — nơi hành trình lập trình bắt đầu.',
+    summary: 'Những đồ án web và quản lý đầu tay đánh dấu bước chuyển từ việc học cú pháp sang xây dựng sản phẩm hoàn chỉnh: website cửa hàng truyện tranh bằng JavaScript và ứng dụng quản lý rạp chiếu phim.',
+    details: [
+      'comic-store: giao diện web bán truyện tranh bằng JavaScript thuần, rèn tư duy DOM và trải nghiệm người dùng.',
+      'cinema_managerment: đồ án quản lý rạp chiếu phim, đặt nền móng cho tư duy dữ liệu và nghiệp vụ.',
+      'Điểm xuất phát cho hành trình đi lên Spring Boot phân tán, AI Agent và Game Engine sau này.',
+    ],
+    status: 'FOUNDATION',
+    mediums: ['JavaScript', 'Jupyter', 'Web Fundamentals', 'Origins'],
+    cover: { kind: 'portrait-placeholder', alt: 'Ký ức những dự án nền tảng đầu tiên' },
+    links: [
+      { label: 'GitHub · comic-store', url: 'https://github.com/Gtvkun-ai/comic-store' },
+      { label: 'GitHub · cinema_managerment', url: 'https://github.com/Gtvkun-ai/cinema_managerment' },
     ],
   },
 };

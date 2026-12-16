@@ -22,7 +22,7 @@ export function createPortfolioShell({
     if (activeMode === 'memory') {
       if (editorialShell) editorialShell.hidden = true;
       if (gameShell) gameShell.hidden = false;
-      if (targetWorld && ['museum', 'ashes', 'eris'].includes(targetWorld)) {
+      if (targetWorld && ['museum', 'journey', 'ashes', 'eris'].includes(targetWorld)) {
         if (runtime.getState().worldId !== targetWorld) runtime.enterWorld(targetWorld);
       }
       runtime.start();

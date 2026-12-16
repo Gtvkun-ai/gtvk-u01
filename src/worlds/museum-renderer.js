@@ -3,12 +3,13 @@ import { getVisibleMemoryFootprints } from './memory-footprints.js';
 import { nearestInteractable } from '../game-core.js';
 import { drawLabel, drawPlayer } from '../runtime/shared-render.js';
 
-// WHITE SPACE v1.0 — Sunlit Paper Sanctuary.
-// Vật thể dùng pixel sprite thật kết hợp kiến trúc sàn gallery, đường dẫn ký ức,
-// vệt nắng cửa sổ trần và hạt bụi ánh sáng để thế giới có chiều sâu và sức sống.
-const REVEAL_NEAR = 130;
-const REVEAL_FAR = 420;
+// WHITE ROOM v2.0 — Căn Phòng Trắng khởi đầu cùng Eris và Cánh Cửa Hành Trình.
+// Bước qua cánh cửa phía Bắc sẽ mở ra Hành Trình Bậc Thang & Sương Mù (world 'journey').
+const REVEAL_NEAR = 180;
+const REVEAL_FAR = 520;
 const RIPPLES_LAST = 1.25;
+
+const ROOM = { left: 940, top: 990, right: 1460, bottom: 1372 };
 
 function clamp01(value) { return Math.max(0, Math.min(1, value)); }
 function smoothstep(value) { const t = clamp01(value); return t * t * (3 - 2 * t); }
@@ -38,13 +39,13 @@ export function getMuseumExhibitPresentation(world, state) {
 
 export function renderMuseum({ ctx, world, state, assets, moving, animationFrame }) {
   const exhibits = getMuseumExhibitPresentation(world, state);
-  ctx.fillStyle = '#f3efe7';
+  // Không gian sương mờ dịu bên ngoài khung Căn Phòng Trắng.
+  ctx.fillStyle = '#eae5dc';
   ctx.fillRect(0, 0, world.width, world.height);
 
-  drawSanctuaryFloor(ctx, world, state, exhibits);
-  drawSunbeams(ctx, state);
+  drawWhiteRoomArchitecture(ctx, state);
+  drawRoomSunbeams(ctx, state.elapsed);
 
-  // Dấu chân ở dưới nhân vật, thưa và có nhịp lệch tự nhiên.
   for (const step of getVisibleMemoryFootprints(world, state)) {
     drawMemoryFootprint(ctx, step, state.elapsed, assets);
   }
@@ -55,26 +56,28 @@ export function renderMuseum({ ctx, world, state, assets, moving, animationFrame
     ctx.globalAlpha = item.opacity;
     drawExhibitShadow(ctx, item);
     if (item.kind === 'memory-door') {
-      drawDoorLightSpill(ctx, item, state.elapsed);
-      if (assets?.[item.memoryPreview === 'field' ? 'doorField' : item.memoryPreview === 'constellation' ? 'doorConstellation' : 'doorPlain']) {
-        drawDoorHalo(ctx, item, state.elapsed);
-      }
+      drawJourneyDoorLightSpill(ctx, item, state.elapsed);
+      if (assets?.doorPlain) drawDoorHalo(ctx, item, state.elapsed);
     }
-    const hasArt = drawMemoryArt(ctx, item, assets, state.elapsed);
+
+    let hasArt = false;
+    if (item.kind === 'eris-companion') {
+      drawErisCompanion(ctx, item, state.elapsed);
+      hasArt = true;
+    } else {
+      hasArt = drawMemoryArt(ctx, item, assets, state.elapsed);
+    }
+
     if (!hasArt) {
-      // Fallback cho lúc asset chưa tải hoặc một test cung cấp canvas mock.
       if (item.kind === 'memory-door') drawMemoryDoor(ctx, item, state.elapsed);
       else if (item.kind === 'bulletin') drawBulletin(ctx, item, state.elapsed);
       else if (item.kind === 'archive') drawMemoryArchive(ctx, item, state.elapsed);
       else if (item.kind === 'profile') drawMemoryRelic(ctx, item.x, item.y - 12, state.elapsed, state.player);
     }
-    drawExhibitParticles(ctx, item, state.elapsed);
-    if (hasArt && item.showLabel) {
-      const key = item.kind === 'memory-door' ? 'doorPlain' : item.kind;
-      const height = MEMORY_ART[key]?.height ?? 64;
-      drawLabel(ctx, item.label, item.x, item.y - height - 16, '#2b2d34');
-    } else if (!hasArt && item.kind === 'profile' && item.showLabel) {
-      drawLabel(ctx, item.label, item.x, item.y - 55, '#2b2d34');
+
+    if (item.showLabel) {
+      const yOffset = item.kind === 'memory-door' ? 84 : item.kind === 'eris-companion' ? 58 : 56;
+      drawLabel(ctx, item.label, item.x, item.y - yOffset, '#262830');
     }
     ctx.restore();
     drawMemoryAwakening(ctx, item, state.elapsed);
@@ -83,261 +86,232 @@ export function renderMuseum({ ctx, world, state, assets, moving, animationFrame
   drawPlayerAuraAndStep(ctx, state, moving);
   drawPlayer(ctx, state, assets, moving, animationFrame);
   drawQuietAtmosphere(ctx, state);
-  drawDistanceMist(ctx, state.player.x, state.player.y);
   drawOpeningWhisper(ctx, world, state);
 
-  // Lần đầu mở thế giới: màn sáng ấm từ từ mở ra quanh Hyou.
-  if (state.elapsed < 1.1) {
-    ctx.fillStyle = `rgba(243,239,231,${1 - smoothstep(state.elapsed / 1.1)})`;
+  if (state.elapsed < 1.0) {
+    ctx.fillStyle = `rgba(243,239,231,${1 - smoothstep(state.elapsed / 1.0)})`;
     ctx.fillRect(0, 0, world.width, world.height);
   }
 }
 
-function drawSanctuaryFloor(ctx, world, state, exhibits) {
-  const { x: px, y: py } = state.player;
-  const sx = world.spawn.x;
-  const sy = world.spawn.y;
+function drawWhiteRoomArchitecture(ctx, state) {
+  const { left, top, right, bottom } = ROOM;
+  const w = right - left;
+  const h = bottom - top;
+  const wallH = 54;
 
-  // 1. Quầng sáng trung tâm ấm áp quanh người chơi và quảng trường trung tâm.
-  const sanctuaryGlow = ctx.createRadialGradient(sx, sy, 20, sx, sy, 520);
-  sanctuaryGlow.addColorStop(0, 'rgba(255,253,247,0.95)');
-  sanctuaryGlow.addColorStop(0.55, 'rgba(247,243,234,0.45)');
-  sanctuaryGlow.addColorStop(1, 'rgba(232,225,213,0)');
-  ctx.fillStyle = sanctuaryGlow;
-  ctx.fillRect(sx - 520, sy - 520, 1040, 1040);
-
-  // 2. Lưới phiến đá gallery cực mảnh + dấu định vị kiến trúc (+).
-  const step = 120;
-  const startX = Math.floor((px - 560) / step) * step;
-  const startY = Math.floor((py - 360) / step) * step;
+  // Bóng đổ mềm bao quanh căn phòng nổi giữa khoảng sương.
   ctx.save();
-  ctx.strokeStyle = 'rgba(118,109,95,0.16)';
+  ctx.fillStyle = 'rgba(42,38,32,0.08)';
+  ctx.fillRect(left + 8, top - wallH + 10, w, h + wallH);
+
+  // Tường phía Bắc (nơi đặt Cánh Cửa Hành Trình).
+  ctx.fillStyle = '#f2eee6';
+  ctx.fillRect(left, top - wallH, w, wallH);
+  ctx.fillStyle = '#e4dfd5';
+  ctx.fillRect(left, top - 6, w, 6);
+
+  // Sàn Căn Phòng Trắng (giấy trắng ấm tinh khiết).
+  ctx.fillStyle = '#faf8f3';
+  ctx.fillRect(left, top, w, h);
+
+  // Đường vân lát sàn tinh tế.
+  ctx.strokeStyle = 'rgba(130,122,108,0.1)';
   ctx.lineWidth = 1;
-  for (let gx = startX; gx <= px + 560; gx += step) {
-    for (let gy = startY; gy <= py + 360; gy += step) {
-      const dist = Math.hypot(gx - px, gy - py);
-      if (dist > 480) continue;
-      const alpha = (1 - dist / 480);
-      ctx.globalAlpha = alpha * 0.65;
-      ctx.beginPath();
-      ctx.moveTo(gx - 5, gy);
-      ctx.lineTo(gx + 5, gy);
-      ctx.moveTo(gx, gy - 5);
-      ctx.lineTo(gx, gy + 5);
-      ctx.stroke();
-
-      // Điểm chấm nhỏ giữa ô lát đá tạo cảm giác sàn đá mài thủ công.
-      ctx.fillStyle = 'rgba(138,128,112,0.14)';
-      ctx.fillRect(gx + 60, gy + 60, 2, 2);
-    }
-  }
-  ctx.restore();
-
-  // 3. Vòng tròn Quảng Trường Trung Tâm (Sanctuary Medallion) quanh spawn.
-  ctx.save();
-  ctx.strokeStyle = 'rgba(116,108,96,0.28)';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.ellipse(sx, sy, 68, 46, 0, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ctx.strokeStyle = 'rgba(116,108,96,0.16)';
-  ctx.beginPath();
-  ctx.ellipse(sx, sy, 118, 80, 0, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ctx.strokeStyle = 'rgba(116,108,96,0.1)';
-  ctx.beginPath();
-  ctx.ellipse(sx, sy, 126, 86, 0, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // 4 dấu chỉ hướng kim cương quanh vòng tròn trung tâm (N / E / S / W).
-  ctx.fillStyle = 'rgba(104,96,86,0.34)';
-  for (const [dx, dy] of [[0, -80], [118, 0], [0, 80], [-118, 0]]) {
+  for (let y = top + 34; y < bottom; y += 34) {
     ctx.beginPath();
-    ctx.moveTo(sx + dx, sy + dy - 4);
-    ctx.lineTo(sx + dx + 4, sy + dy);
-    ctx.lineTo(sx + dx, sy + dy + 4);
-    ctx.lineTo(sx + dx - 4, sy + dy);
-    ctx.fill();
-  }
-  ctx.restore();
-
-  // 4. Đường dẫn đá lát & sợi chỉ ánh sáng nối từ trung tâm tới từng điểm ký ức.
-  for (const item of exhibits) {
-    const dx = item.x - sx;
-    const dy = item.y - sy;
-    const len = Math.hypot(dx, dy);
-    if (len < 60) continue;
-    const ux = dx / len;
-    const uy = dy / len;
-
-    // Độ sáng đường dẫn tăng nhẹ khi người chơi tiến gần về hướng đó.
-    const proximity = clamp01(1 - item.distance / 560);
-    const accent = item.accent ?? '#9a968e';
-
-    ctx.save();
-    // Đường dẫn mảnh trên nền sàn.
-    ctx.strokeStyle = 'rgba(122,114,102,0.16)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(sx + ux * 82, sy + uy * 56);
-    ctx.lineTo(item.x - ux * 42, item.y - uy * 32);
+    ctx.moveTo(left + 12, y);
+    ctx.lineTo(right - 12, y);
     ctx.stroke();
-
-    // Các phiến đá bước (stepping stones) dọc theo lối đi.
-    const stones = Math.max(3, Math.floor((len - 130) / 48));
-    for (let i = 1; i <= stones; i += 1) {
-      const t = i / (stones + 1);
-      const bx = sx + dx * t;
-      const by = sy + dy * t;
-      const distPlayer = Math.hypot(bx - px, by - py);
-      if (distPlayer > 520) continue;
-      const stoneAlpha = (0.16 + proximity * 0.22) * clamp01(1 - distPlayer / 520);
-      ctx.globalAlpha = stoneAlpha;
-      ctx.fillStyle = i % 2 === 0 ? '#cfc7b8' : '#dad3c5';
-      ctx.fillRect(Math.round(bx - 6), Math.round(by - 3), 12, 6);
-      ctx.fillStyle = accent;
-      ctx.globalAlpha = stoneAlpha * 0.45;
-      ctx.fillRect(Math.round(bx - 2), Math.round(by - 1), 4, 2);
-    }
-
-    // Bệ sàn tròn (plinth ring) tại đích đến — hiện mờ dịu ngay cả từ khoảng cách trung bình.
-    const plinthVis = clamp01(1 - item.distance / 540);
-    if (plinthVis > 0) {
-      ctx.globalAlpha = plinthVis * (0.24 + item.opacity * 0.34);
-      ctx.strokeStyle = item.active ? '#3c3a35' : accent;
-      ctx.lineWidth = item.active ? 1.5 : 1;
-      ctx.beginPath();
-      ctx.ellipse(item.x, item.y + 4, 42, 24, 0, 0, Math.PI * 2);
-      ctx.stroke();
-
-      // Vòng trong mảnh.
-      ctx.globalAlpha = plinthVis * 0.14;
-      ctx.fillStyle = accent;
-      ctx.beginPath();
-      ctx.ellipse(item.x, item.y + 4, 34, 19, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
-    ctx.restore();
   }
+
+  // Tấm thảm dệt tối giản ở giữa phòng.
+  const cx = 1200;
+  const cy = 1200;
+  ctx.fillStyle = '#f2eee5';
+  ctx.fillRect(cx - 102, cy - 64, 204, 128);
+  ctx.strokeStyle = 'rgba(116,108,96,0.24)';
+  ctx.strokeRect(cx - 102, cy - 64, 204, 128);
+  ctx.strokeStyle = 'rgba(116,108,96,0.12)';
+  ctx.strokeRect(cx - 94, cy - 56, 188, 112);
+
+  // Vạch dẫn nhẹ từ thảm lên thẳng Cánh Cửa Hành Trình phía Bắc.
+  ctx.strokeStyle = 'rgba(128,144,132,0.28)';
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - 64);
+  ctx.lineTo(cx, top + 24);
+  ctx.stroke();
+
+  // Viền kiến trúc sắc nét của căn phòng.
+  ctx.strokeStyle = '#6c6860';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(left, top - wallH, w, h + wallH);
+
+  // Nhãn phòng rất mảnh ở góc trên trái của tường.
+  ctx.font = '9px ui-monospace, monospace';
+  ctx.fillStyle = 'rgba(104,98,88,0.62)';
+  ctx.textAlign = 'left';
+  ctx.fillText('ROOM 00 / WHITE SANCTUARY', left + 16, top - wallH + 18);
+
+  // Chỉ dẫn nhỏ gần cửa phía Bắc.
+  const pulse = 0.45 + 0.25 * Math.sin(state.elapsed * 1.8);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = `rgba(92,104,96,${pulse.toFixed(2)})`;
+  ctx.fillText('▲  MỞ CỬA ĐỂ BƯỚC RA HÀNH TRÌNH', cx, top - wallH - 12);
+  ctx.restore();
 }
 
-function drawSunbeams(ctx, state) {
-  const { x, y } = state.player;
-  const t = state.elapsed;
-  // 3 dải nắng xiên nhẹ từ cửa sổ trần, trôi chậm theo thời gian.
+function drawRoomSunbeams(ctx, elapsed) {
+  const drift = Math.sin(elapsed * 0.18) * 10;
   ctx.save();
-  for (let i = 0; i < 3; i += 1) {
-    const drift = Math.sin(t * 0.14 + i * 2.1) * 34;
-    const baseX = x - 340 + i * 310 + drift;
-    const topY = y - 340;
-    const botY = y + 340;
-    const width = 95 + (i % 2) * 38;
-    const slant = 210;
-
-    ctx.fillStyle = i === 1 ? 'rgba(255,252,240,0.28)' : 'rgba(255,250,236,0.18)';
+  ctx.fillStyle = 'rgba(255,252,240,0.34)';
+  for (let i = 0; i < 2; i += 1) {
+    const bx = 1020 + i * 165 + drift;
     ctx.beginPath();
-    ctx.moveTo(baseX, topY);
-    ctx.lineTo(baseX + width, topY);
-    ctx.lineTo(baseX + width - slant, botY);
-    ctx.lineTo(baseX - slant, botY);
+    ctx.moveTo(bx, ROOM.top - 50);
+    ctx.lineTo(bx + 82, ROOM.top - 50);
+    ctx.lineTo(bx - 18, ROOM.bottom - 10);
+    ctx.lineTo(bx - 100, ROOM.bottom - 10);
     ctx.fill();
   }
   ctx.restore();
 }
 
-function drawDoorLightSpill(ctx, item, elapsed) {
-  const { x, y, memoryPreview, accent = '#9ca8b8', active } = item;
-  const breath = 0.82 + 0.18 * Math.sin(elapsed * 1.4);
-  const spillColor = memoryPreview === 'field'
-    ? '#7ca887'
-    : memoryPreview === 'constellation'
-      ? '#8b84c4'
-      : accent;
-
-  // Vệt ánh sáng màu tràn ra sàn ngay phía trước khung cửa.
+function drawJourneyDoorLightSpill(ctx, item, elapsed) {
+  const { x, y, active } = item;
+  const breath = 0.8 + 0.2 * Math.sin(elapsed * 1.5);
+  // Sương mù & ánh sáng tràn qua khe cửa vào trong Căn Phòng Trắng.
   ctx.save();
-  ctx.globalAlpha *= (active ? 0.34 : 0.22) * breath;
-  ctx.fillStyle = spillColor;
+  ctx.globalAlpha *= (active ? 0.45 : 0.3) * breath;
+  ctx.fillStyle = '#c8d6cc';
   ctx.beginPath();
-  ctx.moveTo(x - 20, y + 3);
-  ctx.lineTo(x + 20, y + 3);
-  ctx.lineTo(x + 58, y + 66);
-  ctx.lineTo(x - 58, y + 66);
+  ctx.moveTo(x - 22, y + 4);
+  ctx.lineTo(x + 22, y + 4);
+  ctx.lineTo(x + 68, y + 86);
+  ctx.lineTo(x - 68, y + 86);
   ctx.fill();
   ctx.restore();
-}
 
-function drawExhibitParticles(ctx, item, elapsed) {
-  if (item.opacity < 0.2) return;
-  const { x, y, kind, memoryPreview } = item;
-  const color = kind === 'memory-door'
-    ? (memoryPreview === 'field' ? '#6f9e7b' : '#857dc2')
-    : '#9e927c';
-  const count = kind === 'memory-door' ? 6 : 3;
-
+  // Hạt sương nhỏ trôi từ khe cửa xuống sàn.
   ctx.save();
-  for (let i = 0; i < count; i += 1) {
-    const phase = (elapsed * 0.45 + i * 0.31) % 1;
-    const px = x + Math.sin(elapsed * 0.9 + i * 2.3) * (kind === 'memory-door' ? 30 : 20);
-    const py = y - 6 - phase * (kind === 'memory-door' ? 76 : 46);
-    const alpha = Math.sin(phase * Math.PI) * 0.65;
-    ctx.globalAlpha = item.opacity * alpha;
-    ctx.fillStyle = color;
-    ctx.fillRect(Math.round(px), Math.round(py), i % 2 === 0 ? 2 : 3, i % 2 === 0 ? 2 : 3);
+  for (let i = 0; i < 5; i += 1) {
+    const phase = (elapsed * 0.45 + i * 0.22) % 1;
+    const mx = x + Math.sin(elapsed * 1.1 + i * 1.9) * 26;
+    const my = y + 6 + phase * 62;
+    ctx.globalAlpha = Math.sin(phase * Math.PI) * 0.45;
+    ctx.fillStyle = '#a2b7a9';
+    ctx.fillRect(Math.round(mx), Math.round(my), 3, 2);
   }
   ctx.restore();
+}
+
+function drawErisCompanion(ctx, item, elapsed) {
+  const { x, y, active } = item;
+  const bob = Math.round(Math.sin(elapsed * 1.8) * 1.5);
+
+  // Vầng sáng ánh trăng dịu quanh Eris trong căn phòng trắng.
+  const halo = ctx.createRadialGradient(x, y - 16, 4, x, y - 16, 56);
+  halo.addColorStop(0, active ? 'rgba(164,158,214,0.34)' : 'rgba(164,158,214,0.18)');
+  halo.addColorStop(1, 'rgba(164,158,214,0)');
+  ctx.fillStyle = halo;
+  ctx.fillRect(x - 56, y - 72, 112, 112);
+
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y + bob));
+
+  // Đôi giày đen nhỏ.
+  ctx.fillStyle = '#1e1f26';
+  ctx.fillRect(-5, -2, 4, 5);
+  ctx.fillRect(1, -2, 4, 5);
+
+  // Áo khoác xanh rêu dịu & váy xám than đặc trưng của Eris.
+  ctx.fillStyle = '#363842';
+  ctx.fillRect(-8, -10, 16, 8);
+  ctx.fillStyle = '#9db3a2';
+  ctx.fillRect(-9, -22, 18, 13);
+  ctx.fillStyle = '#f5f4f0';
+  ctx.fillRect(-3, -21, 6, 11);
+  // Khăn quàng cổ xanh bạc hà nhạt.
+  ctx.fillStyle = '#c9ddd4';
+  ctx.fillRect(-6, -24, 12, 4);
+
+  // Tóc bạc dài bồng bềnh.
+  ctx.fillStyle = '#d8dce6';
+  ctx.fillRect(-11, -37, 22, 16);
+  ctx.fillRect(-12, -31, 4, 14);
+  ctx.fillRect(8, -31, 4, 14);
+  // Khuôn mặt & đôi mắt sâu nhìn trực diện.
+  ctx.fillStyle = '#faf3ec';
+  ctx.fillRect(-7, -34, 14, 10);
+  ctx.fillStyle = '#3b4248';
+  ctx.fillRect(-5, -30, 3, 3);
+  ctx.fillRect(2, -30, 3, 3);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(-4, -30, 1, 1);
+  ctx.fillRect(3, -30, 1, 1);
+
+  // Vành mũ phù thủy tím đêm nhỏ (gợi Live2D eris_witch).
+  ctx.fillStyle = '#2d2b3b';
+  ctx.fillRect(-13, -39, 26, 3);
+  ctx.fillRect(-8, -45, 16, 6);
+  ctx.fillStyle = '#a9a2de';
+  ctx.fillRect(-7, -40, 14, 2);
+
+  ctx.restore();
+
+  // Chấm sáng nhỏ bay quanh Eris.
+  for (let i = 0; i < 3; i += 1) {
+    const a = elapsed * 1.1 + i * 2.1;
+    const sx = x + Math.cos(a) * 20;
+    const sy = y - 22 + Math.sin(a * 1.3) * 10;
+    ctx.fillStyle = 'rgba(154,148,208,0.6)';
+    ctx.fillRect(Math.round(sx), Math.round(sy), 2, 2);
+  }
 }
 
 function drawPlayerAuraAndStep(ctx, state, moving) {
   const { x, y } = state.player;
-  const t = state.elapsed;
-
-  // Quầng sáng dịu quanh Hyou giúp nhân vật nổi bật tự nhiên trên nền giấy.
-  const aura = ctx.createRadialGradient(x, y - 6, 4, x, y - 6, 68);
-  aura.addColorStop(0, 'rgba(255,255,252,0.48)');
+  const aura = ctx.createRadialGradient(x, y - 6, 4, x, y - 6, 56);
+  aura.addColorStop(0, 'rgba(255,255,252,0.4)');
   aura.addColorStop(1, 'rgba(255,255,252,0)');
   ctx.fillStyle = aura;
-  ctx.fillRect(x - 68, y - 74, 136, 136);
+  ctx.fillRect(x - 56, y - 62, 112, 112);
 
-  // Vòng gợn bước chân rất mảnh khi Hyou đang di chuyển.
   if (moving) {
-    const phase = (t * 2.1) % 1;
+    const phase = (state.elapsed * 2.1) % 1;
     ctx.save();
-    ctx.globalAlpha = (1 - phase) * 0.24;
+    ctx.globalAlpha = (1 - phase) * 0.22;
     ctx.strokeStyle = '#7c766a';
     ctx.lineWidth = 1;
     ctx.beginPath();
-    ctx.ellipse(x, y + 6, 10 + phase * 18, 5 + phase * 9, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, y + 6, 9 + phase * 14, 4 + phase * 7, 0, 0, Math.PI * 2);
     ctx.stroke();
     ctx.restore();
   }
 }
 
 function drawExhibitShadow(ctx, item) {
-  const rx = item.kind === 'memory-door' ? 30 : item.kind === 'bulletin' ? 28 : 22;
-  const ry = item.kind === 'memory-door' ? 9 : 8;
-  const sy = item.kind === 'memory-door' ? item.y + 5 : item.y + 6;
+  const rx = item.kind === 'memory-door' ? 28 : item.kind === 'eris-companion' ? 16 : 22;
+  const ry = item.kind === 'memory-door' ? 8 : 6;
   ctx.save();
-  ctx.globalAlpha *= 0.18;
+  ctx.globalAlpha *= 0.16;
   ctx.fillStyle = '#38342c';
   ctx.beginPath();
-  ctx.ellipse(item.x, sy, rx, ry, 0, 0, Math.PI * 2);
+  ctx.ellipse(item.x, item.y + 5, rx, ry, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
 }
 
 function drawDoorHalo(ctx, item, elapsed) {
-  const { x, y, accent = '#aeb9c7' } = item;
+  const { x, y, accent = '#a9b8ad' } = item;
   const breath = .78 + .22 * Math.sin(elapsed * 1.3);
-  const halo = ctx.createRadialGradient(x, y - 34, 8, x, y - 34, 124);
+  const halo = ctx.createRadialGradient(x, y - 34, 8, x, y - 34, 115);
   halo.addColorStop(0, `${accent}54`);
   halo.addColorStop(1, `${accent}00`);
   ctx.save();
-  ctx.globalAlpha *= .78 * breath;
+  ctx.globalAlpha *= .72 * breath;
   ctx.fillStyle = halo;
-  ctx.fillRect(x - 124, y - 158, 248, 248);
+  ctx.fillRect(x - 115, y - 149, 230, 230);
   ctx.restore();
 }
 
@@ -353,153 +327,68 @@ function drawMemoryArchive(ctx, item, elapsed) {
   ctx.strokeRect(-14, -29, 26, 24);
   ctx.fillStyle = '#b4afa4';
   ctx.fillRect(-8, -21, 14, 2); ctx.fillRect(-8, -15, 16, 2); ctx.fillRect(-8, -9, 10, 2);
-  ctx.fillStyle = '#8e887b'; ctx.fillRect(13, -13, 3, 4);
   ctx.restore();
-  if (item.showLabel) drawLabel(ctx, item.label, x, y - 53, '#2b2d34');
 }
 
 function drawMemoryRelic(ctx, x, y, elapsed, player) {
   const levitate = Math.round(Math.sin(elapsed * 1.2) * 2);
   ctx.save();
   ctx.translate(Math.round(x), Math.round(y + levitate));
-
   const near = clamp01((190 - Math.hypot(player.x - x, player.y - y)) / 125);
   const breathe = .62 + Math.sin(elapsed * 1.7) * .14 + near * .25;
-  const halo = ctx.createRadialGradient(0, 0, 6, 0, 0, 82);
+  const halo = ctx.createRadialGradient(0, 0, 6, 0, 0, 74);
   halo.addColorStop(0, `rgba(164,158,188,${.14 * breathe})`);
   halo.addColorStop(1, 'rgba(164,158,188,0)');
   ctx.fillStyle = halo;
-  ctx.fillRect(-82, -82, 164, 164);
-
+  ctx.fillRect(-74, -74, 148, 148);
   ctx.strokeStyle = '#7e839c';
   ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(-17, -18); ctx.lineTo(16, -18); ctx.lineTo(16, -4);
-  ctx.moveTo(16, 5); ctx.lineTo(16, 16); ctx.lineTo(-15, 16);
-  ctx.moveTo(-17, 16); ctx.lineTo(-17, -5);
-  ctx.stroke();
+  ctx.strokeRect(-16, -16, 32, 32);
   ctx.fillStyle = '#c5cddd';
   ctx.fillRect(-7, -7, 14, 11);
-  ctx.fillStyle = '#eef2f6';
-  ctx.fillRect(-4, -6, 8, 7);
-  ctx.fillStyle = '#7d87b0';
-  ctx.fillRect(10, -8, 3, 3);
-  ctx.fillRect(-20, 1, 3, 3);
-  ctx.fillRect(17, -22, 2, 2);
   ctx.restore();
-}
-
-function drawQuietAtmosphere(ctx, state) {
-  const { x, y } = state.player;
-  const t = state.elapsed;
-  // Mảng sương sáng ấm trôi chậm tạo chiều sâu không gian.
-  for (let i = 0; i < 3; i += 1) {
-    const fx = x + Math.sin(t * .12 + i * 2.9) * 165 + (i - 1) * 170;
-    const fy = y + Math.cos(t * .09 + i * 2.4) * 106 + (i - 1) * 84;
-    const fog = ctx.createRadialGradient(fx, fy, 10, fx, fy, 165);
-    fog.addColorStop(0, i === 1 ? 'rgba(182,178,214,0.065)' : 'rgba(214,202,178,0.06)');
-    fog.addColorStop(1, 'rgba(214,202,178,0)');
-    ctx.fillStyle = fog;
-    ctx.fillRect(fx - 165, fy - 165, 330, 330);
-  }
-
-  // Hạt bụi ánh sáng & phấn ký ức bay lơ lửng 2 tầng.
-  const moteColors = ['rgba(188,162,114,', 'rgba(128,154,134,', 'rgba(146,142,188,'];
-  for (let i = 0; i < 24; i += 1) {
-    const px = x - 440 + ((i * 197 + 53) % 880) + Math.sin(t * .35 + i * 1.4) * 14;
-    const py = y - 260 + (((i * 139 + 71) - t * (6 + (i % 3) * 3)) % 520 + 520) % 520;
-    const pulse = 0.14 + (Math.sin(t * 1.1 + i * 1.73) + 1) * 0.16;
-    const size = i % 4 === 0 ? 3 : 2;
-    ctx.fillStyle = `${moteColors[i % 3]}${pulse.toFixed(3)})`;
-    ctx.fillRect(Math.round(px), Math.round(py), size, size);
-  }
 }
 
 function drawMemoryDoor(ctx, item, elapsed) {
-  const { x, y, accent = '#aeb9c7', active, opacity, memoryPreview } = item;
-  const reveal = smoothstep(opacity);
-  const breath = .82 + Math.sin(elapsed * 1.85) * .18;
-
-  ctx.save();
-  const halo = ctx.createRadialGradient(x, y - 29, 5, x, y - 29, 120);
-  halo.addColorStop(0, `${accent}72`);
-  halo.addColorStop(1, `${accent}00`);
-  ctx.globalAlpha *= reveal * breath * .44;
-  ctx.fillStyle = halo;
-  ctx.fillRect(x - 120, y - 149, 240, 240);
-  ctx.restore();
-
+  const { x, y, active } = item;
   const top = y - 66;
   ctx.fillStyle = '#fffdf8';
   ctx.fillRect(x - 22, top, 44, 72);
-  ctx.strokeStyle = active ? '#2b2d34' : '#73706a';
+  ctx.strokeStyle = active ? '#262830' : '#6d6960';
   ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(x - 22, y + 6); ctx.lineTo(x - 22, top);
-  ctx.moveTo(x - 22, top); ctx.lineTo(x - 22 + 44 * reveal, top);
-  ctx.moveTo(x + 22, top); ctx.lineTo(x + 22, y + 6 - 72 * (1 - reveal));
-  ctx.moveTo(x + 22, y + 6); ctx.lineTo(x - 22 + 44 * (1 - reveal), y + 6);
-  ctx.stroke();
-
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(x - 19, top + 3, 38, 65);
-  ctx.clip();
-  ctx.globalAlpha *= .46 + .24 * breath;
-  if (memoryPreview === 'field') drawFieldMemory(ctx, x, y);
-  else if (memoryPreview === 'constellation') drawConstellationMemory(ctx, x, y, elapsed);
-  else {
-    ctx.fillStyle = accent;
-    ctx.fillRect(x - 19, top + 3, 38, 65);
-  }
-  ctx.restore();
-
-  ctx.fillStyle = '#5e6070';
+  ctx.strokeRect(x - 22, top, 44, 72);
+  ctx.fillStyle = 'rgba(169,184,173,0.42)';
+  ctx.fillRect(x - 18, top + 4, 36, 64);
+  const shimmer = 0.5 + 0.5 * Math.sin(elapsed * 1.8);
+  ctx.fillStyle = `rgba(255,255,255,${(0.35 + shimmer * 0.35).toFixed(2)})`;
+  ctx.fillRect(x - 10, top + 14, 20, 44);
+  ctx.fillStyle = '#4f525c';
   ctx.fillRect(x + 12, y - 30, 3, 3);
-  if (active) {
-    ctx.fillStyle = '#4e5266';
-    ctx.fillRect(x - 26, y - 69, 3, 3);
-    ctx.fillRect(x + 23, y + 8, 3, 3);
-  }
-  if (item.showLabel) drawLabel(ctx, item.label, x, top - 21, '#2b2d34');
-}
-
-function drawFieldMemory(ctx, x, y) {
-  ctx.fillStyle = '#e6eee8'; ctx.fillRect(x - 19, y - 63, 38, 43);
-  ctx.fillStyle = '#b4c7b5'; ctx.fillRect(x - 19, y - 24, 38, 27);
-  ctx.fillStyle = '#90ad97'; ctx.fillRect(x - 19, y - 13, 38, 16);
-  ctx.fillStyle = '#d4e1d3';
-  ctx.fillRect(x - 16, y - 31, 9, 8); ctx.fillRect(x - 7, y - 37, 10, 14);
-  ctx.fillRect(x + 4, y - 28, 13, 10);
-  ctx.fillStyle = '#f7f9f4';
-  ctx.fillRect(x - 10, y - 47, 6, 2); ctx.fillRect(x + 4, y - 51, 4, 2);
-}
-
-function drawConstellationMemory(ctx, x, y, elapsed) {
-  ctx.fillStyle = '#aaa6c0'; ctx.fillRect(x - 19, y - 63, 38, 66);
-  ctx.fillStyle = '#7c799a'; ctx.fillRect(x - 19, y - 14, 38, 17);
-  const phase = Math.sin(elapsed * 1.4) > 0 ? 1 : 0;
-  ctx.fillStyle = '#fcfafc';
-  ctx.fillRect(x - 10, y - 48, 3, 3); ctx.fillRect(x + 6, y - 35, 2 + phase, 2);
-  ctx.fillRect(x - 2, y - 58, 2, 2); ctx.fillRect(x + 12, y - 53, 2, 2);
-  ctx.strokeStyle = 'rgba(244,240,255,.65)'; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.moveTo(x - 9, y - 47); ctx.lineTo(x + 7, y - 34); ctx.lineTo(x + 13, y - 52); ctx.stroke();
 }
 
 function drawBulletin(ctx, item, elapsed) {
   const { x, y, active } = item;
   ctx.save();
   ctx.translate(x, y + Math.round(Math.sin(elapsed * .6) * .6));
-  ctx.fillStyle = '#fffdf8'; ctx.fillRect(-30, -36, 60, 48);
+  ctx.fillStyle = '#fffdf8'; ctx.fillRect(-26, -32, 52, 42);
   ctx.strokeStyle = active ? '#2b2d34' : '#7e7a72'; ctx.lineWidth = 2;
-  ctx.strokeRect(-30, -36, 60, 48);
+  ctx.strokeRect(-26, -32, 52, 42);
   ctx.fillStyle = '#e4dfd4';
-  ctx.fillRect(-21, -28, 14, 18); ctx.fillRect(4, -24, 15, 23);
-  ctx.fillRect(-16, -4, 12, 9);
-  ctx.fillStyle = '#8b877d';
-  ctx.fillRect(-17, -24, 6, 2); ctx.fillRect(7, -20, 8, 2);
+  ctx.fillRect(-18, -24, 14, 16); ctx.fillRect(2, -20, 14, 20);
   ctx.restore();
-  if (item.showLabel) drawLabel(ctx, item.label, x, y - 56, '#2b2d34');
+}
+
+function drawQuietAtmosphere(ctx, state) {
+  const { x, y } = state.player;
+  const t = state.elapsed;
+  const moteColors = ['rgba(188,162,114,', 'rgba(128,154,134,', 'rgba(146,142,188,'];
+  for (let i = 0; i < 16; i += 1) {
+    const px = x - 340 + ((i * 197 + 53) % 680) + Math.sin(t * .35 + i * 1.4) * 10;
+    const py = y - 220 + (((i * 139 + 71) - t * 6) % 440 + 440) % 440;
+    const pulse = 0.14 + (Math.sin(t * 1.1 + i * 1.73) + 1) * 0.14;
+    ctx.fillStyle = `${moteColors[i % 3]}${pulse.toFixed(3)})`;
+    ctx.fillRect(Math.round(px), Math.round(py), 2, 2);
+  }
 }
 
 function drawMemoryAwakening(ctx, item, elapsed) {
@@ -507,46 +396,34 @@ function drawMemoryAwakening(ctx, item, elapsed) {
   const age = elapsed - item.awakenedAt;
   if (age < 0 || age > RIPPLES_LAST) return;
   const t = age / RIPPLES_LAST;
-  const centerY = item.y - (item.action?.type === 'enter-world' ? 28 : 12);
   ctx.save();
-  ctx.globalAlpha = item.opacity * (1 - smoothstep(t)) * .36;
+  ctx.globalAlpha = item.opacity * (1 - smoothstep(t)) * .32;
   ctx.strokeStyle = item.accent ?? '#9a96ab';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
-  ctx.ellipse(item.x, centerY, 24 + 92 * t, 15 + 60 * t, 0, 0, Math.PI * 2);
+  ctx.ellipse(item.x, item.y - 16, 22 + 76 * t, 14 + 48 * t, 0, 0, Math.PI * 2);
   ctx.stroke();
   ctx.restore();
 }
 
 function drawOpeningWhisper(ctx, world, state) {
   const age = state.elapsed;
-  if (age > 5.5 || Math.hypot(state.player.x - world.spawn.x, state.player.y - world.spawn.y) > 130) return;
-  const alpha = smoothstep((age - .4) / 1.1) * (1 - smoothstep((age - 3.8) / 1.7));
+  if (age > 6.5 || Math.hypot(state.player.x - world.spawn.x, state.player.y - world.spawn.y) > 140) return;
+  const alpha = smoothstep((age - .3) / 1.0) * (1 - smoothstep((age - 4.6) / 1.8));
   if (alpha <= 0) return;
   ctx.save();
-  ctx.globalAlpha = alpha * .52;
-  ctx.font = '11px ui-monospace, monospace';
+  ctx.globalAlpha = alpha * .65;
+  ctx.font = '10.5px ui-monospace, monospace';
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#5c5850';
-  ctx.fillText('Có những thế giới vẫn đang chờ phía sau từng cánh cửa.', world.spawn.x, world.spawn.y + 108);
+  ctx.fillStyle = '#534f47';
+  ctx.fillText('Eris ở bên phải · Mở cánh cửa phía Bắc để bước lên bậc thang ký ức.', world.spawn.x, ROOM.bottom + 24);
   ctx.restore();
-}
-
-function drawDistanceMist(ctx, x, y) {
-  const radius = 560;
-  const fog = ctx.createRadialGradient(x, y, 165, x, y, radius);
-  fog.addColorStop(0, 'rgba(243,239,231,0)');
-  fog.addColorStop(.68, 'rgba(235,229,218,0.12)');
-  fog.addColorStop(1, 'rgba(220,213,200,0.68)');
-  ctx.fillStyle = fog;
-  ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
 }
 
 function drawMemoryFootprint(ctx, step, elapsed, assets) {
   const x = Math.round(step.x);
   const y = Math.round(step.y);
   const d = step.renderDirection ?? step.direction;
-  const diagonal = Math.abs(d.x) > .35 && Math.abs(d.y) > .35;
   const flicker = 0.85 + .15 * Math.sin(elapsed * 1.9 + x * .14 + y * .07);
   ctx.save();
   ctx.globalAlpha = step.opacity * flicker;
@@ -558,18 +435,6 @@ function drawMemoryFootprint(ctx, step, elapsed, assets) {
     return;
   }
   ctx.fillStyle = '#7e796e';
-  if (diagonal) {
-    const sx = Math.sign(d.x) || 1; const sy = Math.sign(d.y) || -1;
-    ctx.fillRect(x - 2, y - 2, 5, 5);
-    ctx.fillRect(x + sx * 3 - 1, y + sy * 3 - 1, 3, 3);
-  } else if (Math.abs(d.x) >= Math.abs(d.y)) {
-    const sx = Math.sign(d.x) || 1;
-    ctx.fillRect(x - 3, y - 2, 7, 5);
-    ctx.fillRect(x + sx * 4 - 1, y - 1, 3, 3);
-  } else {
-    const sy = Math.sign(d.y) || 1;
-    ctx.fillRect(x - 2, y - 3, 5, 7);
-    ctx.fillRect(x - 1, y + sy * 4 - 1, 3, 3);
-  }
+  ctx.fillRect(x - 2, y - 2, 5, 5);
   ctx.restore();
 }

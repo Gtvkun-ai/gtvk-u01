@@ -10,9 +10,17 @@ import {
   WORLD_DEFS,
 } from '../src/game-core.js';
 
-test('museum Ashes door switches into the Ashes mini world', () => {
-  const state = createInitialState();
-  const ashesDoor = WORLD_DEFS.museum.exits.find((exit) => exit.id === 'ashes-door');
+test('White Room door opens Journey and Journey Ashes door enters Ashes', () => {
+  const roomState = createInitialState('museum');
+  const journeyDoor = WORLD_DEFS.museum.exits.find((exit) => exit.id === 'journey-door');
+  roomState.player.x = journeyDoor.x;
+  roomState.player.y = journeyDoor.y;
+  assert.equal(nearestInteractable(roomState)?.id, 'journey-door');
+  const enteredJourney = applyInteraction(roomState);
+  assert.equal(enteredJourney.state.worldId, 'journey');
+
+  const state = createInitialState('journey');
+  const ashesDoor = WORLD_DEFS.journey.exits.find((exit) => exit.id === 'ashes-door');
   state.player.x = ashesDoor.x;
   state.player.y = ashesDoor.y;
 
@@ -25,7 +33,7 @@ test('museum Ashes door switches into the Ashes mini world', () => {
   assert.equal(result.events[0].type, 'world-change');
 });
 
-test('Ashes/Eris quay về gần cửa tương ứng trong White Space', () => {
+test('Ashes/Eris quay về đúng chiếu nghỉ tương ứng trong Hành Trình Bậc Thang', () => {
   for (const worldId of ['ashes', 'eris']) {
     const state = createInitialState(worldId);
     const returning = WORLD_DEFS[worldId].exits.find((exit) => exit.id === 'museum-return');
@@ -33,8 +41,8 @@ test('Ashes/Eris quay về gần cửa tương ứng trong White Space', () => {
     state.player.y = returning.y;
 
     const result = applyInteraction(state);
-    assert.equal(result.state.worldId, 'museum');
-    const door = WORLD_DEFS.museum.exits.find((exit) => exit.action.targetWorld === worldId);
+    assert.equal(result.state.worldId, 'journey');
+    const door = WORLD_DEFS.journey.exits.find((exit) => exit.action.targetWorld === worldId);
     const distance = Math.hypot(result.state.player.x - door.x, result.state.player.y - door.y);
     assert.ok(distance > door.radius && distance < 160);
   }

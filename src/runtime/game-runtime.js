@@ -111,9 +111,9 @@ export function createGameRuntime({
 
   function interact({ bypassPreview = false } = {}) {
     if (transition || isPaused()) return { state, events: [] }; // Không spam E khi đang fade hoặc mở panel.
-    // Ở White Space, E trước tiên xem ký ức. CTA trong panel mới thực sự vào world.
-    // Chỉ xét đối tượng hiện ở khoảng tương tác, không mở trang dự án ở xa.
-    const nearby = currentWorld(state).id === 'museum' ? nearestInteractable(state) : null;
+    // Ở Phòng Trắng & Hành Trình, E trước tiên xem ký ức (nếu vật thể có memoryId).
+    const worldId = currentWorld(state).id;
+    const nearby = (worldId === 'museum' || worldId === 'journey') ? nearestInteractable(state) : null;
     if (!bypassPreview && nearby?.memoryId && onMemoryInspect(nearby)) {
       return { state, events: [{ type: 'memory-inspect', id: nearby.id }] };
     }

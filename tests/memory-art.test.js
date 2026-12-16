@@ -64,7 +64,7 @@ test('renderer ưu tiên sprite thật; Hyou tiếp tục vẽ đúng một lầ
   const hyouImage = { tag: 'hyou' };
   renderMuseum({
     ctx, world: WORLD_DEFS.museum, state,
-    assets: { doorField: doorImage, hyou: hyouImage }, moving: false, animationFrame: 0,
+    assets: { doorPlain: doorImage, hyou: hyouImage }, moving: false, animationFrame: 0,
   });
   assert.ok(calls.some(([img]) => img === doorImage));
   assert.equal(calls.filter(([img]) => img === hyouImage).length, 1);

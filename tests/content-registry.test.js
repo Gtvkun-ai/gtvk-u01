@@ -59,7 +59,7 @@ test('thêm repo thường chỉ cần data: vào archive, không mọc thêm c�
   assert.equal(validateContentRegistry({ projects, journal: JOURNAL, profile: PROFILE }).length, 0);
   assert.ok(queryArchive({}, [...CONTENT_REGISTRY, { ...example, archiveKind: 'project' }]).some((entry) => entry.id === example.id));
   assert.equal(listFeaturedProjects(3, projects).length, listFeaturedProjects().length);
-  assert.equal(buildFeaturedExits(listFeaturedProjects(3, projects)).length, WORLD_DEFS.museum.exits.length);
+  assert.equal(buildFeaturedExits(listFeaturedProjects(3, projects)).length, 2);
 });
 
 test('bật featured thay dự án trong slot, không tạo world giả hoặc đụng tọa độ', () => {
@@ -74,7 +74,7 @@ test('bật featured thay dự án trong slot, không tạo world giả hoặc �
   assert.equal(exits[1].action.type, 'enter-world');
 });
 
-test('White Space có Archive gần hướng xuống và cửa khác vẫn hoạt động', () => {
+test('White Room có Archive, Eris và Cánh Cửa Hành Trình hoạt động đúng', () => {
   const archive = WORLD_DEFS.museum.props.find((item) => item.memoryId === 'archive');
   assert.ok(archive);
   assert.ok(archive.y > WORLD_DEFS.museum.spawn.y);
@@ -82,13 +82,14 @@ test('White Space có Archive gần hướng xuống và cửa khác vẫn hoạ
   const state = createInitialState();
   state.player = { x: archive.x, y: archive.y, facing: 'up' };
   assert.equal(nearestInteractable(state)?.id, 'memory-archive');
-  assert.ok(WORLD_DEFS.museum.exits.every((item) => item.memoryId && item.kind === 'memory-door'));
+  assert.ok(WORLD_DEFS.museum.exits.some((item) => item.id === 'journey-door' && item.kind === 'memory-door'));
+  assert.ok(WORLD_DEFS.museum.props.some((item) => item.id === 'eris-companion'));
 });
 
 test('quay về đúng vị trí cửa featured, hoặc spawn an toàn khi không còn trưng bày', () => {
   const first = buildFeaturedExits()[0];
   assert.deepEqual(getMemoryReturnSpawn('ashes'), { x: first.x, y: first.y + 92, facing: 'down' });
-  assert.deepEqual(getMemoryReturnSpawn('unknown-world'), WORLD_DEFS.museum.spawn);
+  assert.deepEqual(getMemoryReturnSpawn('unknown-world'), { x: 1200, y: 1190, facing: 'up' });
 });
 
 test('khi đổi thứ tự featured, điểm quay về tự dời sang cửa mới', () => {

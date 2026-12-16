@@ -9,6 +9,7 @@ import { createGameRuntime } from './src/runtime/game-runtime.js';
 import { createInputController } from './src/runtime/input.js';
 import { renderAshes } from './src/worlds/ashes-renderer.js';
 import { renderEris } from './src/worlds/eris-renderer.js';
+import { getJourneyChapterName, renderJourney } from './src/worlds/journey-renderer.js';
 import { renderMuseum } from './src/worlds/museum-renderer.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -28,7 +29,7 @@ const memoryOverlay = $('#memoryOverlay');
 
 const params = new URLSearchParams(window.location.search);
 const requestedWorld = params.get('world');
-const initialWorld = requestedWorld === 'ashes' || requestedWorld === 'eris' ? requestedWorld : undefined;
+const initialWorld = ['journey', 'ashes', 'eris'].includes(requestedWorld) ? requestedWorld : undefined;
 const initialMode = params.get('mode') === 'memory' || Boolean(initialWorld) ? 'memory' : 'editorial';
 
 const assets = await loadAssets(ASSET_SOURCES);
@@ -67,7 +68,7 @@ runtime = createGameRuntime({
   canvas,
   assets,
   initialWorld,
-  renderers: { museum: renderMuseum, ashes: renderAshes, eris: renderEris },
+  renderers: { museum: renderMuseum, journey: renderJourney, ashes: renderAshes, eris: renderEris },
   getInputState: () => input.getState(),
   isPaused: () => shell?.mode !== 'memory' || !terminal.hidden || memoryPanel.isOpen,
   onHudUpdate: updatePresentation,
@@ -118,8 +119,12 @@ function updatePresentation(state, world, transitioning = false) {
 
   worldReadout.hidden = inMuseum || transitioning;
   if (!inMuseum) {
-    worldName.textContent = world.label;
-    worldHint.textContent = world.id === 'ashes' ? 'Field 01 / playable exhibit' : 'Living archive / prototype chamber';
+    worldName.textContent = world.id === 'journey' ? 'Hành Trình Bậc Thang' : world.label;
+    worldHint.textContent = world.id === 'journey'
+      ? getJourneyChapterName(state.player.y)
+      : world.id === 'ashes'
+        ? 'Field 01 / playable exhibit'
+        : 'Living archive / prototype chamber';
   }
 
   interactionPrompt.hidden = !near || transitioning || memoryPanel.isOpen || !terminal.hidden;

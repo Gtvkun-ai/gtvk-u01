@@ -14,14 +14,14 @@ test('màn trắng chỉ commit world khi đạt đỉnh fade, không nhảy c�
   const start = createMemoryTransition(result, state);
   assert.ok(start);
   assert.equal(start.fromWorld, 'museum');
-  assert.equal(start.toWorld, 'ashes');
+  assert.equal(start.toWorld, 'journey');
   assert.equal(memoryTransitionOpacity(start), 0);
 
   const before = advanceMemoryTransition(start, TRANSITION_SWAP_TIME - .01);
   assert.equal(before.commit, null);
   assert.ok(memoryTransitionOpacity(before.transition) < 1);
   const peak = advanceMemoryTransition(before.transition, .01);
-  assert.equal(peak.commit?.state.worldId, 'ashes');
+  assert.equal(peak.commit?.state.worldId, 'journey');
   assert.equal(peak.commit?.events[0].type, 'world-change');
   assert.equal(memoryTransitionOpacity(peak.transition), 1);
 
@@ -32,16 +32,16 @@ test('màn trắng chỉ commit world khi đạt đỉnh fade, không nhảy c�
   assert.equal(finished.commit, null);
 });
 
-test('chuyển ngược từ Ashes về Museum cũng dùng hiệu ứng, không mất vị trí', () => {
+test('chuyển ngược từ Ashes về Journey cũng dùng hiệu ứng, không mất vị trí', () => {
   const state = createInitialState('ashes');
   const exit = WORLD_DEFS.ashes.exits[0];
   state.player = { x: exit.x, y: exit.y, facing: 'down' };
   const result = applyInteraction(state);
   const transition = createMemoryTransition(result, state);
-  assert.equal(transition.toWorld, 'museum');
+  assert.equal(transition.toWorld, 'journey');
   const changed = advanceMemoryTransition(transition, TRANSITION_SWAP_TIME);
-  assert.equal(changed.commit.state.player.x, 1200);
-  assert.equal(changed.commit.state.player.y, 932);
+  assert.equal(changed.commit.state.player.x, 610);
+  assert.equal(changed.commit.state.player.y, 1965);
 });
 
 test('bảng tin/interaction notice không chạy chuyển cảnh', () => {

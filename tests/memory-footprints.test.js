@@ -15,9 +15,9 @@ test('dấu chân chỉ lộ một cụm nhỏ trước mặt Hyou, không hiệ
   updateMemoryFootprintGuidance(museum, state, { x: 0, y: -1 });
   const visible = getVisibleMemoryFootprints(museum, state);
 
-  assert.ok(visible.length >= 4, 'phải có ít nhất hai cặp dấu chân ban đầu');
+  assert.ok(visible.length >= 2, 'phải có dấu chân ban đầu hướng lên cửa');
   assert.ok(visible.length <= 7, 'không quá bốn cặp trên màn hình');
-  assert.ok(visible.every((step) => step.routeId === 'ashes-door'));
+  assert.ok(visible.every((step) => step.routeId === 'journey-door'));
   assert.ok(visible.every((step) => step.y < state.player.y));
   assert.ok(visible.every((step) => Math.hypot(step.x - state.player.x, step.y - state.player.y) <= 172));
   assert.ok(visible.every((step) => step.opacity > 0 && step.opacity <= 0.24));
@@ -29,29 +29,29 @@ test('đi chéo vẫn được chấp nhận sau khi đã nghiêng rõ về mộ
   state = movePlayer(state, { right: true, up: true }, 0.12); // sau đó mới đi chéo.
   const visible = getVisibleMemoryFootprints(museum, state);
   assert.ok(visible.length > 0);
-  assert.ok(visible.every((step) => step.routeId === 'eris-door'));
+  assert.ok(visible.every((step) => step.routeId === 'eris-companion'));
   assert.ok(visible.every((step) => step.renderDirection.x > 0 && step.renderDirection.y <= 0));
 });
 
 test('hệ thống giữ một ít quán tính, không đổi mục tiêu quá gắt khi chỉ lệch nhẹ', () => {
   const state = createInitialState();
   updateMemoryFootprintGuidance(museum, state, { x: 1, y: 0 });
-  assert.equal(state.worlds.museum.guidance.routeId, 'eris-door');
+  assert.equal(state.worlds.museum.guidance.routeId, 'eris-companion');
 
   // Người chơi khựng lại: vẫn giữ ý định trước đó.
   updateMemoryFootprintGuidance(museum, state, null);
   const visible = getVisibleMemoryFootprints(museum, state);
-  assert.ok(visible.every((step) => step.routeId === 'eris-door'));
+  assert.ok(visible.every((step) => step.routeId === 'eris-companion'));
 });
 
 test('quay sang phải/trái chỉ hiện dấu dẫn về đúng nơi có nội dung', () => {
   const state = createInitialState();
   updateMemoryFootprintGuidance(museum, state, { x: 1, y: 0 });
-  assert.ok(getVisibleMemoryFootprints(museum, state).every((step) => step.routeId === 'eris-door'));
+  assert.ok(getVisibleMemoryFootprints(museum, state).every((step) => step.routeId === 'eris-companion'));
   updateMemoryFootprintGuidance(museum, state, { x: -1, y: 0 });
-  assert.ok(getVisibleMemoryFootprints(museum, state).every((step) => step.routeId === 'memory-bulletin'));
+  assert.ok(getVisibleMemoryFootprints(museum, state).every((step) => ['author-memory', 'memory-bulletin'].includes(step.routeId)));
   updateMemoryFootprintGuidance(museum, state, { x: 0, y: 1 });
-  assert.ok(getVisibleMemoryFootprints(museum, state).every((step) => step.routeId === 'memory-archive'));
+  assert.ok(getVisibleMemoryFootprints(museum, state).every((step) => ['memory-archive', 'memory-bulletin'].includes(step.routeId)));
   assert.ok(getVisibleMemoryFootprints(museum, state).length > 0);
 });
 
@@ -77,7 +77,7 @@ test('dấu chân tan dần khi Hyou bước qua và không tái sinh khi quay l
   assert.ok(!getVisibleMemoryFootprints(museum, facingUpAgain).some((step) => step.id === first.id));
 });
 
-test('dấu chân giữ trạng thái đã mất ngay cả khi đi qua Ashes rồi trở về', () => {
+test('dấu chân giữ trạng thái đã mất ngay cả khi đi qua Journey rồi trở về Phòng Trắng', () => {
   let state = movePlayer(createInitialState(), { up: true }, 0.23);
   const passedBefore = Object.keys(state.worlds.museum.passedFootprints);
   assert.ok(passedBefore.length > 0);
@@ -86,12 +86,12 @@ test('dấu chân giữ trạng thái đã mất ngay cả khi đi qua Ashes r�
     ...state,
     player: { x: museum.exits[0].x, y: museum.exits[0].y, facing: 'up' },
   };
-  const enterAshes = applyInteraction(state).state;
-  assert.equal(enterAshes.worldId, 'ashes');
-  assert.deepEqual(Object.keys(enterAshes.worlds.museum.passedFootprints), passedBefore);
-  const returnSpot = WORLD_DEFS.ashes.exits[0];
-  enterAshes.player = { x: returnSpot.x, y: returnSpot.y, facing: 'down' };
-  const returned = applyInteraction(enterAshes).state;
+  const enterJourney = applyInteraction(state).state;
+  assert.equal(enterJourney.worldId, 'journey');
+  assert.deepEqual(Object.keys(enterJourney.worlds.museum.passedFootprints), passedBefore);
+  const returnSpot = WORLD_DEFS.journey.exits[0];
+  enterJourney.player = { x: returnSpot.x, y: returnSpot.y, facing: 'down' };
+  const returned = applyInteraction(enterJourney).state;
   assert.equal(returned.worldId, 'museum');
   assert.deepEqual(Object.keys(returned.worlds.museum.passedFootprints), passedBefore);
 });

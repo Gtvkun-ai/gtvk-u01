@@ -45,7 +45,7 @@ test('runtime giữ world cũ trong fade, khóa tương tác lặp, phát world-
     movingRuntime.interact();
     assert.equal(worldChanges, 0);
     for (let i = 0; i < 30; i += 1) { now += 50; frame(now); }
-    assert.equal(movingRuntime.getState().worldId, 'ashes');
+    assert.equal(movingRuntime.getState().worldId, 'journey');
     assert.equal(worldChanges, 1);
     assert.equal(movingRuntime.isTransitioning(), false);
     movingRuntime.stop();

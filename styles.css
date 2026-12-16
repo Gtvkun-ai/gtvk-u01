@@ -854,11 +854,15 @@ select:focus-visible {
 
 body[data-world="museum"] .game-shell,
 body[data-world="museum"] .game-frame,
-body[data-world="museum"] #gameCanvas {
-  background: #f3efe7;
+body[data-world="museum"] #gameCanvas,
+body[data-world="journey"] .game-shell,
+body[data-world="journey"] .game-frame,
+body[data-world="journey"] #gameCanvas {
+  background: #eae5dc;
 }
 
-body[data-world="museum"] .game-frame {
+body[data-world="museum"] .game-frame,
+body[data-world="journey"] .game-frame {
   box-shadow: none;
 }
 
@@ -979,6 +983,42 @@ body:not([data-world="museum"]) .quick-dock button:not(.quick-eris) {
 body:not([data-world="museum"]) .quick-dock button:not(.quick-eris):hover {
   background: rgba(28, 31, 29, 0.9);
   border-color: rgba(255, 255, 255, 0.55);
+}
+
+body[data-world="journey"] .site-mark {
+  color: rgba(33, 32, 28, 0.45);
+}
+
+body[data-world="journey"] .site-mark span:first-child {
+  color: rgba(24, 25, 23, 0.72);
+}
+
+body[data-world="journey"] .quick-dock button:not(.quick-eris) {
+  border-color: rgba(24, 25, 23, 0.16);
+  background: rgba(252, 251, 248, 0.88);
+  color: var(--ink);
+}
+
+body[data-world="journey"] .world-readout {
+  border-color: rgba(24, 25, 23, 0.12);
+  background: rgba(252, 251, 248, 0.88);
+  color: var(--muted);
+}
+
+body[data-world="journey"] .world-readout span {
+  color: var(--ink);
+}
+
+body[data-world="journey"] .interaction-prompt {
+  border-color: rgba(24, 25, 23, 0.14);
+  background: rgba(253, 252, 250, 0.92);
+  color: var(--ink);
+}
+
+body[data-world="journey"] .interaction-prompt kbd {
+  border-color: rgba(24, 25, 23, 0.22);
+  background: var(--paper);
+  color: var(--ink);
 }
 
 .world-readout {
@@ -2125,7 +2165,43 @@ body.modal-open {
     font-size: 8px;
   }
 
-  .world-readout {
+  body[data-world="journey"] .site-mark {
+  color: rgba(33, 32, 28, 0.45);
+}
+
+body[data-world="journey"] .site-mark span:first-child {
+  color: rgba(24, 25, 23, 0.72);
+}
+
+body[data-world="journey"] .quick-dock button:not(.quick-eris) {
+  border-color: rgba(24, 25, 23, 0.16);
+  background: rgba(252, 251, 248, 0.88);
+  color: var(--ink);
+}
+
+body[data-world="journey"] .world-readout {
+  border-color: rgba(24, 25, 23, 0.12);
+  background: rgba(252, 251, 248, 0.88);
+  color: var(--muted);
+}
+
+body[data-world="journey"] .world-readout span {
+  color: var(--ink);
+}
+
+body[data-world="journey"] .interaction-prompt {
+  border-color: rgba(24, 25, 23, 0.14);
+  background: rgba(253, 252, 250, 0.92);
+  color: var(--ink);
+}
+
+body[data-world="journey"] .interaction-prompt kbd {
+  border-color: rgba(24, 25, 23, 0.22);
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.world-readout {
     top: 48px;
     right: 12px;
     max-width: 230px;

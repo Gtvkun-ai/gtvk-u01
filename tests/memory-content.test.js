@@ -15,13 +15,18 @@ function fakeCanvas() {
   return { width: 960, height: 540, getContext: () => ctx };
 }
 
-test('cửa Ashes/Eris, bảng tin và khung tác giả đều ánh xạ vào nội dung có thật', () => {
-  const items = [...museum.exits, ...museum.props];
-  assert.equal(items.length, 5);
-  for (const item of items) {
+test('cửa Ashes/Eris trong Journey và các vật thể Phòng Trắng ánh xạ đúng nội dung', () => {
+  const journeyMemoryItems = [...WORLD_DEFS.journey.exits, ...WORLD_DEFS.journey.props].filter((i) => i.memoryId);
+  assert.ok(journeyMemoryItems.length >= 8);
+  for (const item of journeyMemoryItems) {
     const content = getContentForTarget(item);
     assert.ok(content, `${item.id} phải có nội dung`);
     assert.ok(content.title);
+  }
+  const roomMemoryItems = museum.props.filter((i) => i.memoryId);
+  assert.equal(roomMemoryItems.length, 3);
+  for (const item of roomMemoryItems) {
+    assert.ok(getContentForTarget(item)?.title);
   }
   assert.equal(MEMORIES.ashes.worldId, 'ashes');
   assert.equal(MEMORIES.eris.worldId, 'eris');
@@ -41,7 +46,7 @@ test('nhật ký và phần giới thiệu dùng thông tin và liên kết GitH
   assert.match(MEMORIES.anima.links[0]?.url ?? '', /^https:\/\/github\.com\/Gtvkun-ai\/anima$/);
 });
 
-test('bước gần cửa, E chỉ mở trang giới thiệu; CTA sau đó mới chuyển world', () => {
+test('bước gần cửa Ashes trong Journey, E mở trang giới thiệu; CTA sau đó mới chuyển world', () => {
   const saved = globalThis.requestAnimationFrame;
   const savedCancel = globalThis.cancelAnimationFrame;
   let nextFrame = null;
@@ -55,8 +60,9 @@ test('bước gần cửa, E chỉ mở trang giới thiệu; CTA sau đó mới
     const runtime = createGameRuntime({
       canvas: fakeCanvas(),
       assets: {},
-      renderers: { museum() {}, ashes() {} },
-      getInputState: () => ({ up: true }),
+      initialWorld: 'journey',
+      renderers: { journey() {}, ashes() {} },
+      getInputState: () => ({}),
       isPaused: () => paused,
       onMemoryInspect: (item) => {
         inspections.push(item.memoryId);
@@ -65,12 +71,14 @@ test('bước gần cửa, E chỉ mở trang giới thiệu; CTA sau đó mới
       },
       onInteractionEvent: (event) => { if (event.type === 'world-change') worldChanges.push(event); },
     });
+    const ashesDoor = WORLD_DEFS.journey.exits.find((e) => e.id === 'ashes-door');
+    runtime.getState().player.x = ashesDoor.x;
+    runtime.getState().player.y = ashesDoor.y;
     runtime.start();
-    for (let i = 0; i < 42; i += 1) { now += 50; nextFrame(now); }
     assert.equal(nearestInteractable(runtime.getState())?.id, 'ashes-door');
     runtime.interact();
     assert.deepEqual(inspections, ['ashes']);
-    assert.equal(runtime.getState().worldId, 'museum');
+    assert.equal(runtime.getState().worldId, 'journey');
     assert.equal(runtime.isTransitioning(), false);
     runtime.interact(); // đọc panel không thể spam E.
     assert.deepEqual(inspections, ['ashes']);
@@ -88,7 +96,7 @@ test('bước gần cửa, E chỉ mở trang giới thiệu; CTA sau đó mới
 });
 
 test('tương tác với profile, journal và archive mở nội dung, không chuyển thế giới', () => {
-  for (const item of museum.props) {
+  for (const item of museum.props.filter((p) => p.memoryId)) {
     const state = createInitialState();
     state.player.x = item.x;
     state.player.y = item.y;
