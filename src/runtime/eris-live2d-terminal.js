@@ -47,6 +47,8 @@ export function createErisLiveTerminal({
   const modelUrl = `${base}/live2d/eris_witch/eris_witch.model3.json`;
   const chatUrl = `${base}/api/chat`;
   const ttsUrl = `${base}/api/tts`;
+  const warmupUrl = `${base}/api/tts/warmup`;
+  let warmedUp = false;
 
   let pixiApp = null;
   let live2dModel = null;
@@ -214,33 +216,38 @@ export function createErisLiveTerminal({
       setStatus('');
       applyExpression('calm');
 
-      // Soft, clamped cursor gaze tracking (prevents twitchy/hyper-sensitive head snapping)
-      let targetX = w * 0.5;
-      let targetY = h * 0.42;
-      let curX = targetX;
-      let curY = targetY;
+      // Direct eye-contact gaze using normalized Cubism focus (-1..1).
+      // (0, 0) looks straight at the viewer instead of computing pixel offsets
+      // against the full-body model center (which made her stare upward).
+      let targetNx = 0;
+      let targetNy = 0;
+      let curNx = 0;
+      let curNy = 0;
 
       terminal.addEventListener('pointermove', (ev) => {
-        if (!live2dModel || terminal.hidden) return;
+        if (!live2dModel || terminal.hidden || isTouchDevice) return;
         const rect = terminal.getBoundingClientRect();
         const nx = Math.max(-1, Math.min(1, ((ev.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1));
         const ny = Math.max(-1, Math.min(1, ((ev.clientY - rect.top) / Math.max(1, rect.height)) * 2 - 1));
-        // Gentle ±28% gaze range so Eris looks subtly instead of snapping
-        targetX = w * (0.5 + nx * 0.28);
-        targetY = h * (0.42 + ny * 0.22);
+        // Subtle gaze follow around direct eye contact; invert Y for Cubism (+Y is up).
+        targetNx = nx * 0.3;
+        targetNy = -ny * 0.2;
       });
 
       terminal.addEventListener('pointerleave', () => {
-        targetX = w * 0.5;
-        targetY = h * 0.42;
+        targetNx = 0;
+        targetNy = 0;
       });
 
       pixiApp.ticker.add(() => {
         if (!live2dModel || terminal.hidden) return;
-        curX += (targetX - curX) * 0.08;
-        curY += (targetY - curY) * 0.08;
+        curNx += (targetNx - curNx) * 0.08;
+        curNy += (targetNy - curNy) * 0.08;
         try {
-          live2dModel.focus(curX, curY);
+          const fc = live2dModel.internalModel?.focusController;
+          if (fc && typeof fc.focus === 'function') {
+            fc.focus(curNx, curNy);
+          }
         } catch {
           // Safe ignore
         }
@@ -331,21 +338,63 @@ export function createErisLiveTerminal({
     } finally {
       sending = false;
       terminalInput.disabled = false;
-      terminalInput.focus();
+      if (!isTouchDevice) terminalInput.focus();
     }
   }
+
+  const isTouchDevice = typeof window !== 'undefined'
+    && (window.matchMedia?.('(pointer: coarse)').matches || 'ontouchstart' in window);
+
+  function syncMobileViewport() {
+    if (typeof window === 'undefined' || !backdrop) return;
+    const vv = window.visualViewport;
+    const height = vv ? Math.round(vv.height) : window.innerHeight;
+    backdrop.style.setProperty('--eris-vh', `${height}px`);
+    const keyboardOpen = Boolean(vv && window.innerHeight - vv.height > 120);
+    terminal.classList.toggle('is-keyboard-open', keyboardOpen);
+    if (keyboardOpen) {
+      terminalLog.scrollTop = terminalLog.scrollHeight;
+    }
+  }
+
+  if (typeof window !== 'undefined' && window.visualViewport) {
+    window.visualViewport.addEventListener('resize', () => {
+      if (!terminal.hidden) syncMobileViewport();
+    });
+  }
+
+  terminalInput.addEventListener('focus', () => {
+    setTimeout(() => {
+      syncMobileViewport();
+      terminalLog.scrollTop = terminalLog.scrollHeight;
+    }, 120);
+  });
+
+  terminalInput.addEventListener('blur', () => {
+    setTimeout(syncMobileViewport, 80);
+  });
 
   function open() {
     if (backdrop) backdrop.hidden = false;
     terminal.hidden = false;
+    document.body.classList.add('modal-open');
+    syncMobileViewport();
     ensureLive2D();
-    terminalInput.focus();
+    if (!warmedUp) {
+      warmedUp = true;
+      fetch(warmupUrl, { method: 'POST' }).catch(() => {});
+    }
+    if (!isTouchDevice) {
+      terminalInput.focus();
+    }
   }
 
   function close() {
     stopAudio();
+    terminal.classList.remove('is-keyboard-open');
     terminal.hidden = true;
     if (backdrop) backdrop.hidden = true;
+    document.body.classList.remove('modal-open');
   }
 
   if (backdrop) {

@@ -1681,10 +1681,16 @@ body:not([data-world="museum"]) .message-plaque {
    SHARED OVERLAY 2 — ERIS LIVE2D STUDIO (EDITORIAL OBSIDIAN & PARCHMENT)
    ========================================================================== */
 
+body.modal-open {
+  overflow: hidden !important;
+  touch-action: none;
+}
+
 .eris-backdrop {
   position: fixed;
   z-index: 70;
   inset: 0;
+  height: var(--eris-vh, 100dvh);
   display: grid;
   place-items: center;
   padding: clamp(12px, 3vw, 32px);
@@ -2039,18 +2045,24 @@ body:not([data-world="museum"]) .message-plaque {
 
   .eris-backdrop {
     padding: 0;
+    align-items: start;
   }
 
   .eris-terminal {
     width: 100vw;
-    height: 100dvh;
-    max-height: 100dvh;
+    height: var(--eris-vh, 100dvh);
+    max-height: var(--eris-vh, 100dvh);
     border: 0;
   }
 
   .eris-terminal-body {
     grid-template-columns: 1fr;
-    grid-template-rows: 36dvh 1fr;
+    grid-template-rows: minmax(150px, 30%) minmax(0, 1fr);
+    transition: grid-template-rows 180ms ease;
+  }
+
+  .eris-terminal.is-keyboard-open .eris-terminal-body {
+    grid-template-rows: minmax(96px, 22%) minmax(0, 1fr);
   }
 
   .eris-live2d-stage {
@@ -2058,8 +2070,51 @@ body:not([data-world="museum"]) .message-plaque {
     border-bottom: 1px solid var(--obsidian-line);
   }
 
+  .terminal-log {
+    padding: 12px 14px;
+    gap: 10px;
+    font-size: 14px;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+
+  .eris-quick-chips {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .eris-quick-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .eris-quick-chips button {
+    flex: 0 0 auto;
+    padding: 7px 11px;
+    white-space: nowrap;
+  }
+
+  .eris-terminal.is-keyboard-open .eris-quick-chips {
+    display: none;
+  }
+
   .eris-input-bar {
-    padding-bottom: max(12px, env(safe-area-inset-bottom));
+    padding: 10px 12px max(12px, env(safe-area-inset-bottom)) 14px;
+    min-height: 54px;
+  }
+
+  .eris-terminal input {
+    font-size: 16px;
+    padding: 8px 0;
+  }
+
+  .eris-send-btn {
+    padding: 10px 16px;
+    font-size: 12px;
   }
 }
 
