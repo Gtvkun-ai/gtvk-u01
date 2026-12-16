@@ -785,7 +785,7 @@ select:focus-visible {
 body[data-world="museum"] .game-shell,
 body[data-world="museum"] .game-frame,
 body[data-world="museum"] #gameCanvas {
-  background: #f8f7f3;
+  background: #f3efe7;
 }
 
 body[data-world="museum"] .game-frame {
