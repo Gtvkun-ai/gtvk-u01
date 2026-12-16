@@ -100,6 +100,20 @@ closeTerminal.addEventListener('click', () => {
   erisTerminal.close();
 });
 
+document.querySelectorAll('[data-quick]').forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const mode = btn.getAttribute('data-quick');
+    input.clear();
+    if (mode === 'eris') {
+      if (memoryPanel.isOpen) memoryPanel.close();
+      erisTerminal.open();
+      return;
+    }
+    const item = getContentForTarget({ memoryId: mode });
+    if (item) memoryPanel.open(item, { memoryId: mode });
+  });
+});
+
 document.body.classList.add('game-ready');
 runtime.start();
 startAutoUpdateWatcher({ isBusy: () => !terminal.hidden });

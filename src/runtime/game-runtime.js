@@ -50,12 +50,13 @@ export function createGameRuntime({
       if (moving) {
         state = movePlayer(state, input, dt);
         frameTimer += dt;
-        if (frameTimer > 0.22) {
-          frameTimer = 0;
+        if (frameTimer >= 0.13) {
+          frameTimer -= 0.13;
           animationFrame = (animationFrame + 1) % 6;
         }
       } else {
         state = { ...state, elapsed: state.elapsed + Math.max(0, dt) };
+        frameTimer = 0;
         animationFrame = 0;
       }
     }

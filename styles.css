@@ -416,6 +416,76 @@ body:not([data-world="museum"]) .message-plaque {
   border-top: 1px solid rgba(82, 215, 208, 0.2);
 }
 
+.eris-quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 6px 12px 8px;
+  border-top: 1px solid rgba(82, 215, 208, 0.14);
+}
+
+.eris-quick-chips button {
+  padding: 4px 9px;
+  border: 1px solid rgba(82, 215, 208, 0.42);
+  background: rgba(82, 215, 208, 0.1);
+  color: #ccf8f4;
+  font-size: 0.74rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.eris-quick-chips button:hover {
+  background: rgba(82, 215, 208, 0.24);
+  border-color: rgba(82, 215, 208, 0.9);
+}
+
+.quick-dock {
+  position: absolute;
+  z-index: 9;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.quick-dock button {
+  padding: 6px 11px;
+  border: 1px solid rgba(17, 20, 18, 0.22);
+  background: rgba(250, 250, 249, 0.88);
+  color: #141715;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: transform 120ms ease, background 140ms ease, border-color 140ms ease;
+}
+
+.quick-dock button:hover {
+  transform: translateY(-1px);
+  border-color: rgba(17, 20, 18, 0.65);
+  background: #ffffff;
+}
+
+.quick-dock button.quick-eris {
+  border-color: rgba(45, 168, 162, 0.7);
+  background: rgba(12, 22, 24, 0.9);
+  color: #7df2ea;
+}
+
+.quick-dock button.quick-eris:hover {
+  background: rgba(16, 34, 38, 0.96);
+  border-color: #7df2ea;
+}
+
+body:not([data-world="museum"]) .quick-dock button:not(.quick-eris) {
+  border-color: rgba(255, 255, 255, 0.25);
+  background: rgba(12, 16, 14, 0.72);
+  color: #f3f7f4;
+}
+
 .eris-terminal input {
   width: 100%;
   border: 0;

@@ -350,5 +350,12 @@ export function createErisLiveTerminal({
     sendMessage(value);
   });
 
-  return { open, close, applyExpression };
+  terminal.querySelectorAll('[data-prompt]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const prompt = btn.getAttribute('data-prompt') || '';
+      if (prompt) sendMessage(prompt);
+    });
+  });
+
+  return { open, close, applyExpression, sendMessage };
 }

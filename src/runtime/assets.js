@@ -5,6 +5,8 @@ export const ASSET_SOURCES = {
   ...getMemoryArtSources(), // v0.7: các PNG pixel art thật của White Space
   hyou: 'assets/ashes/hyou-walk.png',
   hyouDiag: 'assets/ashes/hyou-walk-diagonal.png',
+  hyouRun: 'assets/ashes/hyou-run.png',
+  hyouRunDiag: 'assets/ashes/hyou-run-diagonal.png',
   field: 'assets/ashes/field-01.png',
   grassFieldDetail: 'assets/ashes/environment/field-grass-field-detail.png',
   grassEdgeDetail: 'assets/ashes/environment/field-grass-edge-detail.png',

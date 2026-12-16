@@ -24,32 +24,28 @@ export function drawGenericInteractables(ctx, world, state) {
 }
 
 export function drawPlayer(ctx, state, assets, moving, animationFrame) {
-  const { sheet, row, flipX } = resolveDirectionSprite(state.player.facing, assets);
-  const height = state.worldId === 'ashes' ? 38 : 42;
-  const width = height * 0.55;
-  const destY = state.player.y - height + 8 + (moving ? Math.sin(state.elapsed * 22) : 0);
-
-  // Sprite diagonal trong asset gốc có thứ tự frame đảo chiều.
-  const isDiag = state.player.facing.includes('_');
-  const frameOrder = isDiag && !flipX ? [3, 2, 1, 0] : [0, 1, 2, 3];
-  const srcFrame = frameOrder[animationFrame % 4];
+  const useRun = moving && Boolean(assets.hyouRun && assets.hyouRunDiag);
+  const { sheet, row, srcFrame } = resolveDirectionSprite(state.player.facing, assets, {
+    useRun,
+    moving,
+    animationFrame,
+  });
+  const height = state.worldId === 'ashes' ? 38 : 44;
+  const width = height * 0.5;
+  const destY = Math.round(state.player.y - height + 8);
   const sourceX = srcFrame * 16;
   const sourceY = row * 32;
 
   ctx.save();
   // Giữ màu xanh nguyên bản của Hyou: đó là điểm màu duy nhất giữa White Space.
   // Bóng đặt TRƯỚC sprite để không che mất bàn chân nhân vật.
-  ctx.fillStyle = state.worldId === 'museum' ? 'rgba(35,35,45,0.1)' : 'rgba(0,0,0,0.18)';
+  ctx.fillStyle = state.worldId === 'museum' ? 'rgba(35,35,45,0.12)' : 'rgba(0,0,0,0.2)';
   ctx.beginPath();
-  ctx.ellipse(state.player.x, state.player.y + 5, height * 0.22, height * 0.08, 0, 0, Math.PI * 2);
+  ctx.ellipse(state.player.x, state.player.y + 5, height * 0.21, height * 0.075, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  if (flipX) {
-    ctx.translate(state.player.x, 0);
-    ctx.scale(-1, 1);
-    ctx.drawImage(sheet, sourceX, sourceY, 16, 32, -width / 2, destY, width, height);
-  } else {
-    ctx.drawImage(sheet, sourceX, sourceY, 16, 32, state.player.x - width / 2, destY, width, height);
+  if (sheet) {
+    ctx.drawImage(sheet, sourceX, sourceY, 16, 32, Math.round(state.player.x - width / 2), destY, width, height);
   }
   ctx.restore();
 }
@@ -89,16 +85,35 @@ export function drawLabel(ctx, text, x, y, color) {
   ctx.restore();
 }
 
-function resolveDirectionSprite(facing, assets) {
+function resolveDirectionSprite(facing, assets, { useRun = false, moving = false, animationFrame = 0 } = {}) {
+  // Khớp chính xác bảng AtlasTexture 8 hướng từ hyou_body.tscn (Ashes of a Dying World):
+  // - run.png / run_4_direction.png: 6 frame mỗi hướng (xs = 0..80), không cần flipX.
+  // - walk.png / walk_4_direction.png: 4 frame đứng/đi bộ từng hướng riêng biệt.
+  if (useRun) {
+    const f = animationFrame % 6;
+    switch (facing) {
+      case 'down': return { sheet: assets.hyouRun, row: 0, srcFrame: f };
+      case 'left': return { sheet: assets.hyouRun, row: 1, srcFrame: f };
+      case 'right': return { sheet: assets.hyouRun, row: 2, srcFrame: f };
+      case 'up': return { sheet: assets.hyouRun, row: 3, srcFrame: f };
+      case 'down_left': return { sheet: assets.hyouRunDiag, row: 0, srcFrame: f };
+      case 'down_right': return { sheet: assets.hyouRunDiag, row: 1, srcFrame: f };
+      case 'up_left': return { sheet: assets.hyouRunDiag, row: 2, srcFrame: f };
+      case 'up_right': return { sheet: assets.hyouRunDiag, row: 3, srcFrame: f };
+      default: return { sheet: assets.hyouRun, row: 0, srcFrame: f };
+    }
+  }
+  const f = moving ? (animationFrame % 4) : 0;
+  const rev = moving ? (3 - (animationFrame % 4)) : 3;
   switch (facing) {
-    case 'down': return { sheet: assets.hyou, row: 0, flipX: false };
-    case 'left': return { sheet: assets.hyou, row: 1, flipX: false };
-    case 'right': return { sheet: assets.hyou, row: 1, flipX: true };
-    case 'up': return { sheet: assets.hyou, row: 3, flipX: false };
-    case 'down_left': return { sheet: assets.hyouDiag, row: 0, flipX: false };
-    case 'up_left': return { sheet: assets.hyouDiag, row: 1, flipX: false };
-    case 'up_right': return { sheet: assets.hyouDiag, row: 1, flipX: true };
-    case 'down_right': return { sheet: assets.hyouDiag, row: 0, flipX: true };
-    default: return { sheet: assets.hyou, row: 0, flipX: false };
+    case 'down': return { sheet: assets.hyou, row: 0, srcFrame: f };
+    case 'left': return { sheet: assets.hyou, row: 1, srcFrame: f };
+    case 'right': return { sheet: assets.hyou, row: 2, srcFrame: moving ? [1, 0, 3, 2][f] : 0 };
+    case 'up': return { sheet: assets.hyou, row: 3, srcFrame: f };
+    case 'down_left': return { sheet: assets.hyouDiag, row: 0, srcFrame: f };
+    case 'up_left': return { sheet: assets.hyouDiag, row: 1, srcFrame: f };
+    case 'up_right': return { sheet: assets.hyouDiag, row: 2, srcFrame: rev };
+    case 'down_right': return { sheet: assets.hyouDiag, row: 3, srcFrame: rev };
+    default: return { sheet: assets.hyou, row: 0, srcFrame: 0 };
   }
 }

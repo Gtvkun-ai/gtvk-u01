@@ -21,6 +21,12 @@
         <span>WHITE SPACE / 00</span>
       </div>
 
+      <div class="quick-dock" id="quickDock" aria-label="Lối tắt nhanh">
+        <button type="button" data-quick="author">HỒ SƠ</button>
+        <button type="button" data-quick="archive">DỰ ÁN</button>
+        <button type="button" data-quick="eris" class="quick-eris">HỎI ERIS</button>
+      </div>
+
       <div class="world-readout" id="worldReadout" hidden>
         <span id="worldName">Memory World</span>
         <small id="worldHint">Walk to a door or object.</small>
@@ -77,7 +83,12 @@
           </div>
           <div class="eris-chat-pane">
             <div class="terminal-log" id="terminalLog">
-              <p><strong>Eris</strong>: Chào bạn. Tôi là Eris — cứ hỏi bất cứ gì về Gtvkun, ANIMA hay căn phòng này nhé.</p>
+              <p><strong>Eris</strong>: Chào bạn. Tôi là Eris — cứ hỏi bất cứ gì về Cao Nguyễn Yên Hoà, ANIMA hay căn phòng này nhé.</p>
+            </div>
+            <div class="eris-quick-chips" id="erisQuickChips">
+              <button type="button" data-prompt="Cao Nguyễn Yên Hoà là ai và mạnh về mảng gì?">Hoà là ai?</button>
+              <button type="button" data-prompt="Kể cho tôi nghe về đồ án game ANIMA đi">Kể về ANIMA</button>
+              <button type="button" data-prompt="Kiến trúc của chính bạn (Eris) có gì đặc biệt?">Kiến trúc Eris</button>
             </div>
             <label>
               <span>&gt;</span>
