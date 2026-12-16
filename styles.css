@@ -441,12 +441,13 @@ body:not([data-world="museum"]) .message-plaque {
 
 .quick-dock {
   position: absolute;
-  z-index: 9;
+  z-index: 25;
   top: 16px;
   right: 16px;
   display: flex;
   align-items: center;
   gap: 6px;
+  pointer-events: auto;
 }
 
 .quick-dock button {

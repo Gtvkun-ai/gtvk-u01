@@ -101,7 +101,9 @@ closeTerminal.addEventListener('click', () => {
 });
 
 document.querySelectorAll('[data-quick]').forEach((btn) => {
-  btn.addEventListener('click', () => {
+  btn.addEventListener('click', (ev) => {
+    ev.preventDefault();
+    ev.stopPropagation();
     const mode = btn.getAttribute('data-quick');
     input.clear();
     if (mode === 'eris') {
@@ -109,6 +111,7 @@ document.querySelectorAll('[data-quick]').forEach((btn) => {
       erisTerminal.open();
       return;
     }
+    if (!terminal.hidden) erisTerminal.close();
     const item = getContentForTarget({ memoryId: mode });
     if (item) memoryPanel.open(item, { memoryId: mode });
   });
