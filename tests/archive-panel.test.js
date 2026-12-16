@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createMemoryPanel } from '../src/runtime/memory-panel.js';
-import { ARCHIVE } from '../src/content/registry.js';
+import { ARCHIVE, CONTENT_REGISTRY } from '../src/content/registry.js';
 import { MEMORIES } from '../src/content/memories.js';
 
 // DOM giả cực nhỏ: kiểm thử thật hàm render và event, không cần cài jsdom.
@@ -61,7 +61,7 @@ test('archive panel thực sự render, tìm kiếm, lọc và chọn item mà k
 
     const search = root.memoryContent.querySelector('.archive-search');
     const list = root.memoryContent.querySelector('.archive-entries');
-    assert.equal(list.children.length, 6);
+    assert.equal(list.children.length, CONTENT_REGISTRY.length);
     search.value = 'khong ton tai 123';
     search.dispatch('input');
     // Có thể lọc cả khi không có kết quả.
