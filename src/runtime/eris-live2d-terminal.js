@@ -198,11 +198,14 @@ export function createErisLiveTerminal({
         autoInteract: false,
       });
 
-      // Fit upper-body witch silhouette cleanly into the stage frame (portrait framing)
-      const scale = Math.min((w * 1.72) / model.width, (h * 1.62) / model.height);
+      // Fit upper-body witch silhouette cleanly for both desktop portrait & mobile wide-short stage
+      const isMobileStage = w > h;
+      const scale = isMobileStage
+        ? Math.min((w * 0.92) / model.width, (h * 1.95) / model.height)
+        : Math.min((w * 1.72) / model.width, (h * 1.62) / model.height);
       model.scale.set(scale);
-      model.anchor.set(0.5, 0.12);
-      model.position.set(w * 0.5, h * 0.05);
+      model.anchor.set(0.5, isMobileStage ? 0.06 : 0.12);
+      model.position.set(w * 0.5, isMobileStage ? h * 0.02 : h * 0.05);
       pixiApp.stage.addChild(model);
 
       live2dModel = model;

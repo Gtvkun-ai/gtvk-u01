@@ -15,16 +15,18 @@ export function computeViewport(canvas, world, state) {
   const scaledHeight = world.height * scale;
   const focusX = state.player.x * scale;
   const focusY = state.player.y * scale;
-  return {
-    scale,
-    x: clamp(canvas.width / 2 - focusX, canvas.width - scaledWidth, 0),
-    y: clamp(canvas.height / 2 - focusY, canvas.height - scaledHeight, 0),
-  };
+  const x = scaledWidth <= canvas.width
+    ? (canvas.width - scaledWidth) / 2
+    : clamp(canvas.width / 2 - focusX, canvas.width - scaledWidth, 0);
+  const y = scaledHeight <= canvas.height
+    ? (canvas.height - scaledHeight) / 2
+    : clamp(canvas.height / 2 - focusY, canvas.height - scaledHeight, 0);
+  return { scale, x, y };
 }
 
 export function drawLetterbox(ctx, canvas, view) {
   ctx.save();
-  ctx.fillStyle = '#f3f1ec';
+  ctx.fillStyle = '#fafaf9';
   if (view.x > 0) {
     ctx.fillRect(0, 0, view.x, canvas.height);
     ctx.fillRect(canvas.width - view.x, 0, view.x, canvas.height);

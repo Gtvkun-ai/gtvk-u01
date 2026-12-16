@@ -30,7 +30,30 @@ export function createGameRuntime({
   let frameRequest = null;
   let transition = null;
 
+  function syncCanvasResolution() {
+    if (typeof window === 'undefined' || !canvas.getBoundingClientRect) return;
+    if (window.innerWidth > 900) {
+      if (canvas.width !== 960 || canvas.height !== 540) {
+        canvas.width = 960;
+        canvas.height = 540;
+        ctx.imageSmoothingEnabled = false;
+      }
+      return;
+    }
+    const rect = canvas.getBoundingClientRect();
+    if (rect.width < 100 || rect.height < 100) return;
+    const aspect = rect.height / rect.width;
+    const targetW = 540;
+    const targetH = Math.max(480, Math.min(1200, Math.round(targetW * aspect)));
+    if (Math.abs(canvas.width - targetW) > 4 || Math.abs(canvas.height - targetH) > 4) {
+      canvas.width = targetW;
+      canvas.height = targetH;
+      ctx.imageSmoothingEnabled = false;
+    }
+  }
+
   function tick(now) {
+    syncCanvasResolution();
     const dt = Math.min((now - lastTime) / 1000, 0.05);
     lastTime = now;
     const input = getInputState();
