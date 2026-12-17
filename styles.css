@@ -1723,19 +1723,22 @@ body:not([data-world="museum"]) .message-plaque {
 
 body.modal-open {
   overflow: hidden !important;
-  touch-action: none;
+  overscroll-behavior: none;
 }
 
 .eris-backdrop {
   position: fixed;
   z-index: 70;
-  inset: 0;
+  top: var(--eris-vtop, 0px);
+  left: 0;
+  right: 0;
   height: var(--eris-vh, 100dvh);
   display: grid;
   place-items: center;
   padding: clamp(12px, 3vw, 32px);
   background: rgba(15, 16, 15, 0.56);
   backdrop-filter: blur(8px);
+  overscroll-behavior: contain;
   animation: memory-overlay-in 200ms ease-out both;
 }
 
@@ -1859,6 +1862,7 @@ body.modal-open {
 }
 
 .terminal-log p {
+  flex-shrink: 0;
   margin: 0;
   padding: 11px 14px;
   border: 1px solid rgba(243, 241, 235, 0.08);
@@ -1896,6 +1900,7 @@ body.modal-open {
 }
 
 .eris-quick-chips {
+  flex-shrink: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
@@ -1922,6 +1927,7 @@ body.modal-open {
 }
 
 .eris-input-bar {
+  flex-shrink: 0;
   display: grid;
   grid-template-columns: auto 1fr auto;
   gap: 10px;
@@ -1974,6 +1980,11 @@ body.modal-open {
 
 .eris-send-btn:hover {
   background: #ffffff;
+}
+
+.eris-send-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .eris-terminal button:focus-visible,
@@ -2099,7 +2110,7 @@ body.modal-open {
   }
 
   .eris-terminal {
-    width: 100vw;
+    width: 100%;
     height: var(--eris-vh, 100dvh);
     max-height: var(--eris-vh, 100dvh);
     border: 0;
@@ -2124,6 +2135,7 @@ body.modal-open {
     padding: 12px 14px;
     gap: 10px;
     font-size: 14px;
+    touch-action: pan-y;
     -webkit-overflow-scrolling: touch;
     overscroll-behavior: contain;
   }
@@ -2132,6 +2144,7 @@ body.modal-open {
     flex-wrap: nowrap;
     overflow-x: auto;
     overflow-y: hidden;
+    touch-action: pan-x;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
     padding: 8px 12px;

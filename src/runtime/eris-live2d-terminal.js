@@ -158,6 +158,28 @@ export function createErisLiveTerminal({
     }
   }
 
+  const sendBtn = terminal.querySelector('button[type="submit"]');
+  let scrollAfterLayoutTimer = null;
+
+  function isLogNearBottom(threshold = 80) {
+    return (terminalLog.scrollHeight - terminalLog.scrollTop - terminalLog.clientHeight) <= threshold;
+  }
+
+  function scrollLogToBottom({ afterTransition = false } = {}) {
+    terminalLog.scrollTop = terminalLog.scrollHeight;
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(() => {
+        terminalLog.scrollTop = terminalLog.scrollHeight;
+      });
+    }
+    if (afterTransition) {
+      clearTimeout(scrollAfterLayoutTimer);
+      scrollAfterLayoutTimer = setTimeout(() => {
+        terminalLog.scrollTop = terminalLog.scrollHeight;
+      }, 210);
+    }
+  }
+
   function appendLine(speaker, text, kind = '') {
     const p = document.createElement('p');
     if (kind) p.dataset.kind = kind;
@@ -165,7 +187,7 @@ export function createErisLiveTerminal({
     strong.textContent = speaker;
     p.append(strong, document.createTextNode(text));
     terminalLog.append(p);
-    terminalLog.scrollTop = terminalLog.scrollHeight;
+    scrollLogToBottom();
     return p;
   }
 
@@ -331,7 +353,8 @@ export function createErisLiveTerminal({
   async function sendMessage(text) {
     if (sending) return;
     sending = true;
-    terminalInput.disabled = true;
+    terminal.setAttribute('aria-busy', 'true');
+    if (sendBtn) sendBtn.disabled = true;
     appendLine('You', text, 'user');
     applyExpression('curious');
     const thinkingEl = appendLine('Eris', 'đang nghĩ…', 'thinking');
@@ -358,7 +381,8 @@ export function createErisLiveTerminal({
       console.warn('[Eris Web API]', err);
     } finally {
       sending = false;
-      terminalInput.disabled = false;
+      terminal.removeAttribute('aria-busy');
+      if (sendBtn) sendBtn.disabled = false;
       if (!isTouchDevice) terminalInput.focus();
     }
   }
@@ -368,26 +392,35 @@ export function createErisLiveTerminal({
 
   function syncMobileViewport() {
     if (typeof window === 'undefined' || !backdrop) return;
+    const wasNearBottom = isLogNearBottom();
     const vv = window.visualViewport;
     const height = vv ? Math.round(vv.height) : window.innerHeight;
+    const offsetTop = vv ? Math.max(0, Math.round(vv.offsetTop)) : 0;
     backdrop.style.setProperty('--eris-vh', `${height}px`);
+    backdrop.style.setProperty('--eris-vtop', `${offsetTop}px`);
     const keyboardOpen = Boolean(vv && window.innerHeight - vv.height > 120);
+    const prevKeyboardOpen = terminal.classList.contains('is-keyboard-open');
     terminal.classList.toggle('is-keyboard-open', keyboardOpen);
-    if (keyboardOpen) {
-      terminalLog.scrollTop = terminalLog.scrollHeight;
+    if (keyboardOpen || wasNearBottom || prevKeyboardOpen !== keyboardOpen) {
+      scrollLogToBottom({ afterTransition: prevKeyboardOpen !== keyboardOpen });
     }
   }
 
-  if (typeof window !== 'undefined' && window.visualViewport) {
-    window.visualViewport.addEventListener('resize', () => {
+  if (typeof window !== 'undefined') {
+    const onViewportChange = () => {
       if (!terminal.hidden) syncMobileViewport();
-    });
+    };
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', onViewportChange);
+      window.visualViewport.addEventListener('scroll', onViewportChange);
+    }
+    window.addEventListener('resize', onViewportChange);
   }
 
   terminalInput.addEventListener('focus', () => {
     setTimeout(() => {
       syncMobileViewport();
-      terminalLog.scrollTop = terminalLog.scrollHeight;
+      scrollLogToBottom({ afterTransition: true });
     }, 120);
   });
 
@@ -438,11 +471,15 @@ export function createErisLiveTerminal({
   }
 
   function close() {
+    clearTimeout(scrollAfterLayoutTimer);
     flushVisitorMemory();
     stopAudio();
     terminal.classList.remove('is-keyboard-open');
     terminal.hidden = true;
-    if (backdrop) backdrop.hidden = true;
+    if (backdrop) {
+      backdrop.hidden = true;
+      backdrop.style.removeProperty('--eris-vtop');
+    }
     document.body.classList.remove('modal-open');
   }
 
@@ -454,8 +491,10 @@ export function createErisLiveTerminal({
 
   function autoResizeInput() {
     if (!terminalInput || terminalInput.tagName !== 'TEXTAREA') return;
+    const wasNearBottom = isLogNearBottom();
     terminalInput.style.height = 'auto';
     terminalInput.style.height = `${Math.min(terminalInput.scrollHeight, 120)}px`;
+    if (wasNearBottom) scrollLogToBottom();
   }
 
   terminalInput.addEventListener('input', autoResizeInput);
@@ -469,6 +508,7 @@ export function createErisLiveTerminal({
 
   terminal.addEventListener('submit', (event) => {
     event.preventDefault();
+    if (sending) return;
     const value = terminalInput.value.trim();
     if (!value) return;
     terminalInput.value = '';
