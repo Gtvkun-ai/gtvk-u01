@@ -218,7 +218,7 @@ export function createErisLiveTerminal({
         backgroundAlpha: 0,
         antialias: true,
         autoDensity: true,
-        resolution: Math.min(window.devicePixelRatio || 1, 2),
+        resolution: Math.min(window.devicePixelRatio || 1, isTouchDevice ? 1.5 : 2),
       });
 
       const model = await PIXI.live2d.Live2DModel.from(modelUrl, {
@@ -390,16 +390,28 @@ export function createErisLiveTerminal({
   const isTouchDevice = typeof window !== 'undefined'
     && (window.matchMedia?.('(pointer: coarse)').matches || 'ontouchstart' in window);
 
+  let lastViewportHeight = -1;
+  let lastViewportTop = -1;
+
   function syncMobileViewport() {
     if (typeof window === 'undefined' || !backdrop) return;
-    const wasNearBottom = isLogNearBottom();
     const vv = window.visualViewport;
     const height = vv ? Math.round(vv.height) : window.innerHeight;
     const offsetTop = vv ? Math.max(0, Math.round(vv.offsetTop)) : 0;
-    backdrop.style.setProperty('--eris-vh', `${height}px`);
-    backdrop.style.setProperty('--eris-vtop', `${offsetTop}px`);
     const keyboardOpen = Boolean(vv && window.innerHeight - vv.height > 120);
     const prevKeyboardOpen = terminal.classList.contains('is-keyboard-open');
+    const changed = height !== lastViewportHeight || offsetTop !== lastViewportTop || prevKeyboardOpen !== keyboardOpen;
+    if (!changed) return;
+
+    const wasNearBottom = isLogNearBottom();
+    if (height !== lastViewportHeight) {
+      lastViewportHeight = height;
+      backdrop.style.setProperty('--eris-vh', `${height}px`);
+    }
+    if (offsetTop !== lastViewportTop) {
+      lastViewportTop = offsetTop;
+      backdrop.style.setProperty('--eris-vtop', `${offsetTop}px`);
+    }
     terminal.classList.toggle('is-keyboard-open', keyboardOpen);
     if (keyboardOpen || wasNearBottom || prevKeyboardOpen !== keyboardOpen) {
       scrollLogToBottom({ afterTransition: prevKeyboardOpen !== keyboardOpen });
@@ -472,6 +484,8 @@ export function createErisLiveTerminal({
 
   function close() {
     clearTimeout(scrollAfterLayoutTimer);
+    lastViewportHeight = -1;
+    lastViewportTop = -1;
     flushVisitorMemory();
     stopAudio();
     terminal.classList.remove('is-keyboard-open');
@@ -489,12 +503,25 @@ export function createErisLiveTerminal({
     });
   }
 
+  let lastInputHeight = 0;
+
   function autoResizeInput() {
     if (!terminalInput || terminalInput.tagName !== 'TEXTAREA') return;
-    const wasNearBottom = isLogNearBottom();
+    if (!terminalInput.value) {
+      if (lastInputHeight !== 0) {
+        lastInputHeight = 0;
+        terminalInput.style.height = '';
+      }
+      return;
+    }
+    const prevHeight = lastInputHeight || terminalInput.clientHeight;
     terminalInput.style.height = 'auto';
-    terminalInput.style.height = `${Math.min(terminalInput.scrollHeight, 120)}px`;
-    if (wasNearBottom) scrollLogToBottom();
+    const nextHeight = Math.min(terminalInput.scrollHeight, 120);
+    terminalInput.style.height = `${nextHeight}px`;
+    if (nextHeight !== prevHeight) {
+      lastInputHeight = nextHeight;
+      if (isLogNearBottom()) scrollLogToBottom();
+    }
   }
 
   terminalInput.addEventListener('input', autoResizeInput);
