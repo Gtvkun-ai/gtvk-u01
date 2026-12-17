@@ -1,0 +1,10 @@
+# Local secrets & VPS credentials (NEVER commit)
+config/vps.local.json
+*.local.json
+.env
+.env.*
+
+# Dependencies & OS junk
+node_modules/
+.DS_Store
+Thumbs.db
